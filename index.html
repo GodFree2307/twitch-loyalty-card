@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Loyalty Card Overlay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="card-wrap" hidden>
+      <!-- Прошлая карточка (выглядывает сзади со 2-го уровня) -->
+      <div id="card-prev" hidden>
+        <div class="prev-inner"></div>
+      </div>
+
+      <!-- Металлическая / алмазная каёмка текущей карточки -->
+      <div id="card-rim"></div>
+
+      <!-- Основная карточка -->
+      <div id="card">
+        <img id="card-bg" alt="">
+        <div id="title" class="text"></div>
+        <div id="owner" class="text"></div>
+        <div id="slots"></div>
+        <div id="footer" class="text"></div>
+        <div id="banner" hidden></div>
+      </div>
+
+      <!-- Декор: значок Twitch слева сверху -->
+      <div id="badge-twitch" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M4.3 3H21v11.7l-4.7 4.7h-3.9l-2.5 2.4H7v-2.4H3V6.2L4.3 3zM5 17.4h4v2.4h.1l2.4-2.4h4.2l3.3-3.3V5H5v12.4zM15 8h2v4.7h-2V8zm-4.7 0h2v4.7h-2V8z"/>
+        </svg>
+      </div>
+    </div>
+    <div id="confetti"></div>
+  </div>
+
+  <div id="auth" class="panel" hidden>
+    <div>Открой <b id="auth-url">twitch.tv/activate</b> и введи код:</div>
+    <div id="auth-code"></div>
+    <div class="hint">Делай это до начала стрима — панель видна в эфире.</div>
+  </div>
+  <div id="fatal" class="panel" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/eventsub.js"></script>
+  <script src="js/overlay.js"></script>
+</body>
+</html>

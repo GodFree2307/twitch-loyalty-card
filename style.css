@@ -1,0 +1,352 @@
+@import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Manrope:wght@400;700&family=Montserrat:ital,wght@0,400;0,700;1,400&family=Nunito:ital,wght@0,400;0,700;1,400&family=Raleway:ital,wght@0,400;0,700;1,400&family=Rubik:ital,wght@0,400;0,700;1,400&display=swap');
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Montserrat", "Segoe UI", system-ui, sans-serif;
+}
+
+[hidden] { display: none !important; }
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+#card-wrap {
+  position: relative;
+  width: var(--w);
+  aspect-ratio: var(--aspect);
+  font-size: calc(var(--w) / 30);
+  font-family: var(--font-family, "Montserrat", "Segoe UI", system-ui, sans-serif);
+}
+
+/* ---------- Прошлая карточка (выглядывает сзади) ---------- */
+#card-prev {
+  position: absolute;
+  inset: -.26em;
+  border-radius: 1.62em;
+  padding: .26em;
+  box-sizing: border-box;
+  transform: rotate(-3.5deg) translate(-2.2%, 3.2%);
+  box-shadow: 0 .45em 1.2em rgba(40, 35, 90, .28);
+  filter: brightness(.95);
+  overflow: hidden;
+  z-index: 0;
+}
+#card-prev .prev-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 1.36em;
+  border: .24em solid #fff;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #d8ecff 0%, #f3e4ff 55%, #ffe6f2 100%);
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- Каёмка текущей карточки (металл / алмаз) ---------- */
+#card-rim {
+  position: absolute;
+  inset: -.3em;
+  border-radius: 1.66em;
+  overflow: hidden;
+  z-index: 1;
+  box-shadow: 0 .55em 1.6em rgba(40, 35, 90, .35);
+}
+
+/* Бегущий металлический блик по каёмке */
+#card-rim::after,
+#card-prev::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 255, 255, 0) 42%,
+    rgba(255, 255, 255, .82) 50%,
+    rgba(255, 255, 255, 0) 58%,
+    transparent 64%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---------- Основная карточка ---------- */
+#card {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.38em;
+  border: .24em solid #fff;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #d8ecff 0%, #f3e4ff 55%, #ffe6f2 100%);
+  z-index: 2;
+}
+
+/* ---------- Уровни лояльности (металл и переливающийся алмаз) ---------- */
+.tier-normal {
+  background: linear-gradient(135deg, #d4c4ff 0%, #f0d6ff 50%, #bde3ff 100%);
+}
+.tier-normal::after {
+  display: none;
+}
+
+.tier-bronze {
+  background: linear-gradient(
+    135deg,
+    #6e3a1e 0%,
+    #b86f42 18%,
+    #f2be91 34%,
+    #8c4c27 52%,
+    #e09a68 72%,
+    #ffd7b3 86%,
+    #7a4222 100%
+  );
+  box-shadow: 0 0 .55em rgba(214, 140, 88, .45), 0 .55em 1.6em rgba(40, 35, 90, .35) !important;
+}
+.tier-bronze::after {
+  animation: metal-shine 3.6s ease-in-out infinite;
+}
+
+.tier-silver {
+  background: linear-gradient(
+    135deg,
+    #788699 0%,
+    #c6d1e0 18%,
+    #ffffff 34%,
+    #8e9db2 52%,
+    #dce5f2 72%,
+    #ffffff 86%,
+    #7e8da1 100%
+  );
+  box-shadow: 0 0 .65em rgba(215, 228, 245, .65), 0 .55em 1.6em rgba(40, 35, 90, .35) !important;
+}
+.tier-silver::after {
+  animation: metal-shine 3.1s ease-in-out infinite;
+}
+
+.tier-gold {
+  background: linear-gradient(
+    135deg,
+    #9c6a08 0%,
+    #e5ad24 18%,
+    #fff7bd 34%,
+    #c48810 52%,
+    #ffd95c 72%,
+    #fff9cf 86%,
+    #a8740a 100%
+  );
+  box-shadow: 0 0 .95em rgba(255, 212, 74, .75), 0 .55em 1.6em rgba(40, 35, 90, .38) !important;
+}
+.tier-gold::after {
+  animation: metal-shine 2.7s ease-in-out infinite;
+}
+
+.tier-diamond {
+  background: linear-gradient(
+    125deg,
+    #7af0ff,
+    #d4a6ff,
+    #ff9ed2,
+    #fff6b0,
+    #9effdc,
+    #87d7ff,
+    #e6a8ff,
+    #7af0ff
+  );
+  background-size: 320% 320%;
+  animation: diamond-flow 3.8s linear infinite, diamond-aura 2.6s ease-in-out infinite alternate;
+}
+.tier-diamond::after {
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(160, 245, 255, .45) 42%,
+    rgba(255, 255, 255, .95) 50%,
+    rgba(245, 175, 255, .55) 58%,
+    transparent 70%
+  ) !important;
+  animation: metal-shine 2.1s ease-in-out infinite;
+}
+
+@keyframes metal-shine {
+  0%   { transform: translateX(-125%); }
+  45%  { transform: translateX(125%); }
+  100% { transform: translateX(125%); }
+}
+
+@keyframes diamond-flow {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes diamond-aura {
+  from {
+    box-shadow: 0 0 18px rgba(130, 242, 255, .85), 0 0 36px rgba(212, 166, 255, .55);
+  }
+  to {
+    box-shadow: 0 0 24px rgba(255, 158, 210, .85), 0 0 42px rgba(142, 242, 255, .65);
+  }
+}
+
+#card-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 1.14em;
+}
+
+/* ---------- Декор: значок Twitch ---------- */
+#badge-twitch {
+  position: absolute;
+  top: -.95em;
+  left: -.55em;
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: 50%;
+  background: #c7b8ff;
+  border: .22em solid #fff;
+  color: #5b46b8;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 .25em .6em rgba(40, 35, 90, .28);
+  transform: rotate(-10deg);
+  z-index: 4;
+  overflow: hidden;
+}
+#badge-twitch svg {
+  width: 58%;
+  height: 58%;
+}
+#badge-twitch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+/* ---------- Тексты ---------- */
+.text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-align: center;
+  color: var(--text-color, #594a9c);
+  text-shadow: 0 0 .25em #fff, 0 0 .45em rgba(255, 255, 255, .9);
+}
+#title {
+  font-size: 2.05em;
+  font-weight: 700;
+  letter-spacing: .04em;
+  padding-bottom: .12em;
+  border-bottom: .08em solid rgba(199, 184, 255, .85);
+}
+#owner {
+  font-size: 1.05em;
+  font-weight: 400;
+  letter-spacing: .04em;
+}
+#footer {
+  font-size: .92em;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: .02em;
+}
+
+/* ---------- Слоты и штампы ---------- */
+.slot {
+  position: absolute;
+  width: var(--stamp);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.slot-default::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .62);
+  border: .12em dashed rgba(130, 115, 200, .45);
+}
+.slot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.slot.hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: .2em solid #fff;
+  animation: ring .5s ease-out forwards;
+}
+@keyframes ring {
+  from { transform: scale(.6); opacity: 1; }
+  to   { transform: scale(2.2); opacity: 0; }
+}
+
+/* ---------- Баннер и конфетти ---------- */
+#banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  padding: .4em 1em;
+  border-radius: .6em;
+  border: .15em solid #fff;
+  background: linear-gradient(135deg, #ff85b3, #b894ff);
+  color: #fff;
+  font-size: 2.1em;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 .3em 1em rgba(40, 35, 90, .4);
+  z-index: 5;
+}
+
+#confetti {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+#confetti i {
+  position: absolute;
+  width: 12px;
+  height: 18px;
+  border-radius: 2px;
+}
+
+.panel {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 28px 40px;
+  border-radius: 16px;
+  background: rgba(20, 16, 40, .92);
+  color: #fff;
+  font-size: 24px;
+  text-align: center;
+  max-width: 80vw;
+}
+#auth-code {
+  margin: 16px 0;
+  font-size: 64px;
+  font-weight: 900;
+  letter-spacing: .15em;
+  color: #b28dff;
+}
+.hint { font-size: 16px; opacity: .7; }

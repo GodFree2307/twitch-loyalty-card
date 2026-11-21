@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 562">
+  <defs>
+    <linearGradient id="lbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c6f6d5"/>
+      <stop offset="50%" stop-color="#81e6b8"/>
+      <stop offset="100%" stop-color="#38a169"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.15" cy="0.15" r="0.6">
+      <stop offset="0%" stop-color="#fefcbf" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#fefcbf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="562" fill="url(#lbg)"/>
+  <rect width="900" height="562" fill="url(#sun)"/>
+  <path d="M0 460 Q 160 400 320 460 T 640 450 T 900 470 L 900 562 L 0 562 Z" fill="#22543d" opacity="0.16"/>
+  <path d="M0 500 Q 220 455 450 500 T 900 490 L 900 562 L 0 562 Z" fill="#22543d" opacity="0.22"/>
+  <circle cx="150" cy="140" r="8" fill="#fefcbf" opacity="0.75"/>
+  <circle cx="210" cy="190" r="5" fill="#fefcbf" opacity="0.65"/>
+  <circle cx="760" cy="130" r="9" fill="#fefcbf" opacity="0.7"/>
+  <circle cx="710" cy="430" r="7" fill="#fefcbf" opacity="0.65"/>
+  <circle cx="130" cy="430" r="6" fill="#fefcbf" opacity="0.6"/>
+</svg>

@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Loyalty Card — Admin Panel</title>
+  <style>
+    body { margin: 0; padding: 12px; background: #1b1830; color: #eee; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; max-width: 760px; }
+    h2 { font-size: 15px; margin: 20px 0 8px; color: #b28dff; border-bottom: 1px solid #332e55; padding-bottom: 4px; }
+    input, button, textarea, select { font: inherit; border-radius: 6px; border: 1px solid #453f6b; background: #262243; color: #eee; padding: 6px 8px; }
+    input[type="text"] { width: 100%; box-sizing: border-box; }
+    input[type="file"] { padding: 4px; font-size: 12px; max-width: 230px; }
+    input[type="checkbox"] { width: auto; accent-color: #8a6bff; transform: scale(1.15); }
+    input[type="color"] { width: 44px; height: 34px; padding: 2px; cursor: pointer; }
+    button { cursor: pointer; background: #5b46b8; border-color: #5b46b8; }
+    button:hover { background: #6c56cf; }
+    button.secondary { background: #342f59; border-color: #4c457a; }
+    button.danger { background: #7a2d43; border-color: #7a2d43; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { padding: 4px 6px; text-align: left; border-bottom: 1px solid #332e55; }
+    td input { width: 52px; }
+    textarea { width: 100%; height: 80px; box-sizing: border-box; font-family: monospace; font-size: 12px; }
+    .topbar { display: flex; gap: 8px; align-items: center; }
+    #status { flex: 1; padding: 8px 10px; border-radius: 6px; background: #262243; }
+    #status.ok { background: #1f4d3a; } #status.error { background: #6b2438; } #status.auth { background: #5c4a1c; }
+    .lang-switch { display: flex; gap: 4px; }
+    .lang-switch button { padding: 6px 10px; font-size: 12px; font-weight: 600; background: #262243; border-color: #453f6b; opacity: .7; }
+    .lang-switch button.active { background: #5b46b8; border-color: #7f6ae0; opacity: 1; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: #bfb6e6; margin-bottom: 4px; }
+    .field label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #eee; cursor: pointer; }
+    .hint { font-size: 11px; color: #9c93c4; margin-top: 3px; }
+    .err { font-size: 12px; color: #ff7b9c; margin-top: 4px; }
+    .preview { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #453f6b; background: #141126; }
+    .preview.wide { width: 68px; }
+    .muted { opacity: .6; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div id="status" data-i18n="statusIdle">Оверлей ещё не запускался</div>
+    <div class="lang-switch">
+      <button type="button" id="lang-ru">RU</button>
+      <button type="button" id="lang-en">EN</button>
+    </div>
+  </div>
+
+  <h2 data-i18n="hTest">Тестовый штамп</h2>
+  <form id="test" class="row">
+    <input id="test-name" value="Test_Viewer" required style="width:200px">
+    <button data-i18n="btnStamp">Поставить</button>
+  </form>
+
+  <h2 data-i18n="hEditor">Редактор карточки</h2>
+  <div class="field">
+    <label data-i18n="lblTitle">Название карточки (заголовок)</label>
+    <input id="ed-title" type="text">
+  </div>
+  <div class="field">
+    <label data-i18n="lblFooter">Текст внизу карточки</label>
+    <input id="ed-footer" type="text">
+  </div>
+
+  <div class="row" style="margin-bottom:12px">
+    <div class="field" style="flex:1; margin-bottom:0">
+      <label data-i18n="lblFont">Шрифт текста</label>
+      <select id="ed-font" style="width:100%">
+        <option value='"Montserrat", sans-serif' data-i18n="fontMontserrat">Montserrat (тонкий, элегантный)</option>
+        <option value='"Raleway", sans-serif' data-i18n="fontRaleway">Raleway (изящный, строгий)</option>
+        <option value='"Manrope", sans-serif' data-i18n="fontManrope">Manrope (современный, мягкий)</option>
+        <option value='"Comfortaa", sans-serif' data-i18n="fontComfortaa">Comfortaa (округлый, милый)</option>
+        <option value='"Nunito", sans-serif' data-i18n="fontNunito">Nunito (мягкий, читаемый)</option>
+        <option value='"Rubik", sans-serif' data-i18n="fontRubik">Rubik (аккуратный, геометричный)</option>
+      </select>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label data-i18n="lblColor">Цвет текста</label>
+      <div class="row">
+        <input id="ed-color" type="color" value="#594a9c">
+        <button type="button" id="reset-color" class="secondary" data-i18n="btnReset">Сброс</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label data-i18n="lblCardBg">Фон карточки (готовая тема или своё изображение до 1.5 МБ)</label>
+    <div class="row">
+      <img id="prev-card" class="preview wide" alt="">
+      <select id="preset-card">
+        <option value="assets/card.svg" data-i18n="cardPastel">Пастельная</option>
+        <option value="assets/card-water.svg" data-i18n="cardWater">Водная</option>
+        <option value="assets/card-fire.svg" data-i18n="cardFire">Огненная</option>
+        <option value="assets/card-space.svg" data-i18n="cardSpace">Космическая</option>
+        <option value="assets/card-forest.svg" data-i18n="cardForest">Лесная</option>
+        <option value="__custom__" data-i18n="optCustomImg">Своё изображение…</option>
+      </select>
+      <input id="file-card" type="file" accept="image/*">
+    </div>
+    <div id="err-card" class="err"></div>
+  </div>
+
+  <div class="field">
+    <label data-i18n="lblStamp">Знак печати (готовый или свой квадрат 1:1, 64×64 – 512×512 px)</label>
+    <div class="row">
+      <img id="prev-stamp" class="preview" alt="">
+      <select id="preset-stamp">
+        <option value="assets/stamp.svg" data-i18n="stampStar">Звезда</option>
+        <option value="assets/stamp-paw.svg" data-i18n="stampPaw">Лапа</option>
+        <option value="assets/stamp-moon.svg" data-i18n="stampMoon">Луна</option>
+        <option value="assets/stamp-heart.svg" data-i18n="stampHeart">Сердечко</option>
+        <option value="assets/stamp-x.svg" data-i18n="stampX">Крестик (X)</option>
+        <option value="__custom__" data-i18n="optCustomImg">Своё изображение…</option>
+      </select>
+      <input id="file-stamp" type="file" accept="image/*">
+    </div>
+    <div id="err-stamp" class="err"></div>
+  </div>
+
+  <div class="field">
+    <label data-i18n="lblBadge">Значок в углу вместо Twitch (квадрат 1:1, 64×64 – 512×512 px)</label>
+    <div class="row">
+      <img id="prev-badge" class="preview" alt="">
+      <input id="file-badge" type="file" accept="image/*">
+      <button type="button" id="reset-badge" class="secondary" data-i18n="btnRestoreTwitch">Вернуть Twitch</button>
+    </div>
+    <div id="err-badge" class="err"></div>
+  </div>
+
+  <h2 data-i18n="hSounds">Звуки</h2>
+  <div class="field">
+    <label><span data-i18n="lblVolume">Громкость:</span> <b id="vol-label">60%</b></label>
+    <input id="ed-volume" type="range" min="0" max="1" step="0.05" value="0.6" style="width:220px; padding:0">
+  </div>
+
+  <div class="field">
+    <label data-i18n="lblSoundStamp">Звук печати (готовый или свой MP3/OGG/WAV до 500 КБ)</label>
+    <div class="row">
+      <select id="preset-sound-stamp">
+        <option value="preset:stamp" data-i18n="sndStamp">Печать</option>
+        <option value="preset:paw" data-i18n="sndPaw">Касание лапкой</option>
+        <option value="preset:ding" data-i18n="sndDing">Дзынь</option>
+        <option value="__custom__" data-i18n="optCustomSnd">Свой звук…</option>
+      </select>
+      <input id="file-sound-stamp" type="file" accept="audio/*">
+      <button type="button" id="play-sound-stamp" class="secondary" data-i18n="btnPlayTest">▶ Тест</button>
+    </div>
+    <div id="err-sound-stamp" class="err"></div>
+  </div>
+
+  <div class="field">
+    <label data-i18n="lblSoundComplete">Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 500 КБ)</label>
+    <div class="row">
+      <select id="preset-sound-complete">
+        <option value="preset:fanfare" data-i18n="sndFanfare">Фанфары</option>
+        <option value="preset:firework" data-i18n="sndFirework">Фейерверк</option>
+        <option value="preset:cannon" data-i18n="sndCannon">Пушечный выстрел</option>
+        <option value="__custom__" data-i18n="optCustomSnd">Свой звук…</option>
+      </select>
+      <input id="file-sound-complete" type="file" accept="audio/*">
+      <button type="button" id="play-sound-complete" class="secondary" data-i18n="btnPlayTest">▶ Тест</button>
+    </div>
+    <div id="err-sound-complete" class="err"></div>
+  </div>
+
+  <h2 data-i18n="hChat">Чат и команды</h2>
+  <div id="chat-vars-hint" class="hint" style="margin-bottom:10px"></div>
+
+  <div class="field">
+    <label class="check"><input id="ed-notify-stamp" type="checkbox"> <span data-i18n="chkNotifyStamp">Уведомление в чат при использовании награды</span></label>
+    <input id="ed-on-stamp" type="text" style="margin-top:4px">
+  </div>
+
+  <div class="field">
+    <label class="check"><input id="ed-notify-complete" type="checkbox"> <span data-i18n="chkNotifyComplete">Уведомление в чат при заполнении карточки</span></label>
+    <input id="ed-on-complete" type="text" style="margin-top:4px">
+  </div>
+
+  <div class="field">
+    <label data-i18n="lblCmdReply">Ответ на команду !card</label>
+    <input id="ed-on-command" type="text">
+  </div>
+
+  <div class="row">
+    <button id="save-settings" data-i18n="btnSave">Сохранить настройки</button>
+    <button id="reset-all" class="danger" data-i18n="btnResetAll">Сбросить всё по умолчанию</button>
+    <span id="save-ok" class="hint" style="color:#7ae582"></span>
+  </div>
+
+  <h2 data-i18n="hUsers">Зрители</h2>
+  <table>
+    <thead>
+      <tr>
+        <th data-i18n="thName">Ник</th>
+        <th data-i18n="thStamps">Штампы</th>
+        <th data-i18n="thCompleted">Собрано карточек</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="users"></tbody>
+  </table>
+
+  <h2 data-i18n="hBackup">Бэкап зрителей</h2>
+  <textarea id="backup" placeholder="JSON со счётчиками"></textarea>
+  <div class="row" style="margin-top:6px">
+    <button id="export" data-i18n="btnExport">Экспорт в поле</button>
+    <button id="import" class="danger" data-i18n="btnImport">Импорт из поля (заменит всё)</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/sound.js"></script>
+  <script>
+    const { store, sound } = window.LC;
+    const cfg = window.LC_CONFIG;
+    const total = cfg.totalStamps;
+    const $ = (id) => document.getElementById(id);
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Loyalty Card — панель',
+        statusIdle: 'Оверлей ещё не запускался',
+        hTest: 'Тестовый штамп',
+        btnStamp: 'Поставить',
+        hEditor: 'Редактор карточки',
+        lblTitle: 'Название карточки (заголовок)',
+        lblFooter: 'Текст внизу карточки',
+        lblFont: 'Шрифт текста',
+        fontMontserrat: 'Montserrat (тонкий, элегантный)',
+        fontRaleway: 'Raleway (изящный, строгий)',
+        fontManrope: 'Manrope (современный, мягкий)',
+        fontComfortaa: 'Comfortaa (округлый, милый)',
+        fontNunito: 'Nunito (мягкий, читаемый)',
+        fontRubik: 'Rubik (аккуратный, геометричный)',
+        lblColor: 'Цвет текста',
+        btnReset: 'Сброс',
+        lblCardBg: 'Фон карточки (готовая тема или своё изображение до 1.5 МБ)',
+        cardPastel: 'Пастельная',
+        cardWater: 'Водная',
+        cardFire: 'Огненная',
+        cardSpace: 'Космическая',
+        cardForest: 'Лесная',
+        optCustomImg: 'Своё изображение…',
+        lblStamp: 'Знак печати (готовый или свой квадрат 1:1, 64×64 – 512×512 px)',
+        stampStar: 'Звезда',
+        stampPaw: 'Лапа',
+        stampMoon: 'Луна',
+        stampHeart: 'Сердечко',
+        stampX: 'Крестик (X)',
+        lblBadge: 'Значок в углу вместо Twitch (квадрат 1:1, 64×64 – 512×512 px)',
+        btnRestoreTwitch: 'Вернуть Twitch',
+        hSounds: 'Звуки',
+        lblVolume: 'Громкость:',
+        lblSoundStamp: 'Звук печати (готовый или свой MP3/OGG/WAV до 500 КБ)',
+        sndStamp: 'Печать',
+        sndPaw: 'Касание лапкой',
+        sndDing: 'Дзынь',
+        optCustomSnd: 'Свой звук…',
+        btnPlayTest: '▶ Тест',
+        lblSoundComplete: 'Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 500 КБ)',
+        sndFanfare: 'Фанфары',
+        sndFirework: 'Фейерверк',
+        sndCannon: 'Пушечный выстрел',
+        hChat: 'Чат и команды',
+        chatVars: 'Переменные: <b>{name}</b> — ник, <b>{stamps}</b> — штампы, <b>{total}</b> — всего слотов, <b>{completed}</b> — собрано карточек, <b>{tier}</b> — уровень.',
+        chkNotifyStamp: 'Уведомление в чат при использовании награды',
+        chkNotifyComplete: 'Уведомление в чат при заполнении карточки',
+        lblCmdReply: 'Ответ на команду !card',
+        btnSave: 'Сохранить настройки',
+        btnResetAll: 'Сбросить всё по умолчанию',
+        savedOk: 'Сохранено и применено!',
+        hUsers: 'Зрители',
+        thName: 'Ник',
+        thStamps: 'Штампы',
+        thCompleted: 'Собрано карточек',
+        hBackup: 'Бэкап зрителей',
+        phBackup: 'JSON со счётчиками',
+        btnExport: 'Экспорт в поле',
+        btnImport: 'Импорт из поля (заменит всё)',
+        errTooBig: (kb) => `Файл слишком большой (макс. ${kb} КБ).`,
+        errSquare: (w, h) => `Изображение должно быть квадратным (1:1). Сейчас: ${w}×${h} px.`,
+        errSize: (w, h, min, max) => `Неподходящий размер (${w}×${h} px). Нужно от ${min}×${min} до ${max}×${max} px.`,
+        errReadImg: 'Не удалось прочитать изображение.',
+        errReadAudio: 'Не удалось прочитать аудиофайл.',
+        errQuota: 'Не хватило места в localStorage — попробуй уменьшить вес загруженных файлов.',
+        confirmReset: 'Сбросить все настройки дизайна, звуков и чата к значениям из config.js?',
+        confirmDelete: (name) => `Удалить ${name}?`,
+        errNotJson: 'Это не JSON',
+        errBadFormat: 'Неверный формат',
+        confirmImport: (n) => `Заменить все счётчики (${n} зрителей)?`,
+      },
+      en: {
+        pageTitle: 'Loyalty Card — Admin Panel',
+        statusIdle: 'Overlay has not started yet',
+        hTest: 'Test Stamp',
+        btnStamp: 'Stamp',
+        hEditor: 'Card Editor',
+        lblTitle: 'Card title (heading)',
+        lblFooter: 'Footer text',
+        lblFont: 'Text font',
+        fontMontserrat: 'Montserrat (sleek, elegant)',
+        fontRaleway: 'Raleway (refined, crisp)',
+        fontManrope: 'Manrope (modern, soft)',
+        fontComfortaa: 'Comfortaa (rounded, cute)',
+        fontNunito: 'Nunito (soft, readable)',
+        fontRubik: 'Rubik (clean, geometric)',
+        lblColor: 'Text color',
+        btnReset: 'Reset',
+        lblCardBg: 'Card background (preset theme or custom image up to 1.5 MB)',
+        cardPastel: 'Pastel',
+        cardWater: 'Water',
+        cardFire: 'Fire',
+        cardSpace: 'Space',
+        cardForest: 'Forest',
+        optCustomImg: 'Custom image…',
+        lblStamp: 'Stamp icon (preset or custom 1:1 square, 64×64 – 512×512 px)',
+        stampStar: 'Star',
+        stampPaw: 'Paw',
+        stampMoon: 'Moon',
+        stampHeart: 'Heart',
+        stampX: 'Cross (X)',
+        lblBadge: 'Corner badge instead of Twitch (1:1 square, 64×64 – 512×512 px)',
+        btnRestoreTwitch: 'Restore Twitch',
+        hSounds: 'Sounds',
+        lblVolume: 'Volume:',
+        lblSoundStamp: 'Stamp sound (preset or custom MP3/OGG/WAV up to 500 KB)',
+        sndStamp: 'Stamp',
+        sndPaw: 'Paw tap',
+        sndDing: 'Ding',
+        optCustomSnd: 'Custom sound…',
+        btnPlayTest: '▶ Test',
+        lblSoundComplete: 'Card complete sound (preset or custom MP3/OGG/WAV up to 500 KB)',
+        sndFanfare: 'Fanfare',
+        sndFirework: 'Firework',
+        sndCannon: 'Cannon shot',
+        hChat: 'Chat & Commands',
+        chatVars: 'Variables: <b>{name}</b> — username, <b>{stamps}</b> — stamps, <b>{total}</b> — total slots, <b>{completed}</b> — completed cards, <b>{tier}</b> — tier.',
+        chkNotifyStamp: 'Chat notification on reward redemption',
+        chkNotifyComplete: 'Chat notification on card completion',
+        lblCmdReply: 'Reply to !card command',
+        btnSave: 'Save settings',
+        btnResetAll: 'Reset all to defaults',
+        savedOk: 'Saved & applied!',
+        hUsers: 'Viewers',
+        thName: 'Username',
+        thStamps: 'Stamps',
+        thCompleted: 'Completed cards',
+        hBackup: 'Viewers Backup',
+        phBackup: 'Counters JSON',
+        btnExport: 'Export to box',
+        btnImport: 'Import from box (replaces all)',
+        errTooBig: (kb) => `File is too large (max ${kb} KB).`,
+        errSquare: (w, h) => `Image must be square (1:1). Current: ${w}×${h} px.`,
+        errSize: (w, h, min, max) => `Invalid size (${w}×${h} px). Required: ${min}×${min} to ${max}×${max} px.`,
+        errReadImg: 'Failed to read image file.',
+        errReadAudio: 'Failed to read audio file.',
+        errQuota: 'Not enough localStorage space — try smaller image/audio files.',
+        confirmReset: 'Reset all design, sound, and chat settings to config.js defaults?',
+        confirmDelete: (name) => `Delete ${name}?`,
+        errNotJson: 'Invalid JSON',
+        errBadFormat: 'Invalid format',
+        confirmImport: (n) => `Replace all counters (${n} viewers)?`,
+      },
+    };
+
+    let lang = localStorage.getItem('lc.lang') === 'en' ? 'en' : 'ru';
+    const t = (key) => I18N[lang][key];
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.title = t('pageTitle');
+      $('lang-ru').classList.toggle('active', lang === 'ru');
+      $('lang-en').classList.toggle('active', lang === 'en');
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const k = el.getAttribute('data-i18n');
+        if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
+      });
+      $('chat-vars-hint').innerHTML = t('chatVars');
+      $('backup').placeholder = t('phBackup');
+      renderStatus();
+    }
+
+    $('lang-ru').onclick = () => { lang = 'ru'; localStorage.setItem('lc.lang', 'ru'); applyLang(); };
+    $('lang-en').onclick = () => { lang = 'en'; localStorage.setItem('lc.lang', 'en'); applyLang(); };
+
+    let draft = store.settings();
+
+    function syncSelect(selectEl, val, fallback) {
+      const target = val || fallback;
+      const hasOpt = [...selectEl.options].some((o) => o.value === target);
+      selectEl.value = hasOpt ? target : '__custom__';
+    }
+
+    function loadEditor() {
+      draft = store.settings();
+      $('ed-title').value = draft.title !== undefined ? draft.title : cfg.texts.title;
+      $('ed-footer').value = draft.footer !== undefined ? draft.footer : cfg.texts.footer;
+      $('ed-font').value = draft.fontFamily || cfg.texts.font || '"Montserrat", sans-serif';
+      $('ed-color').value = draft.textColor || cfg.texts.color || '#594a9c';
+
+      const cardImg = draft.cardImage || cfg.card.image;
+      $('prev-card').src = cardImg;
+      syncSelect($('preset-card'), cardImg, cfg.card.image);
+
+      const stampImg = draft.stampImage || cfg.stamp.image;
+      $('prev-stamp').src = stampImg;
+      syncSelect($('preset-stamp'), stampImg, cfg.stamp.image);
+
+      $('prev-badge').src = draft.badgeImage || '';
+      $('prev-badge').style.visibility = draft.badgeImage ? 'visible' : 'hidden';
+
+      const vol = draft.soundVolume !== undefined ? draft.soundVolume : cfg.sounds.volume;
+      $('ed-volume').value = vol;
+      $('vol-label').textContent = Math.round(vol * 100) + '%';
+
+      syncSelect($('preset-sound-stamp'), draft.soundStamp, cfg.sounds.stamp || 'preset:stamp');
+      syncSelect($('preset-sound-complete'), draft.soundComplete, cfg.sounds.complete || 'preset:fanfare');
+
+      $('ed-notify-stamp').checked = draft.notifyStamp !== undefined ? draft.notifyStamp : true;
+      $('ed-on-stamp').value = draft.onStamp !== undefined ? draft.onStamp : cfg.chat.onStamp;
+      $('ed-notify-complete').checked = draft.notifyComplete !== undefined ? draft.notifyComplete : true;
+      $('ed-on-complete').value = draft.onComplete !== undefined ? draft.onComplete : cfg.chat.onComplete;
+      $('ed-on-command').value = draft.onCommand !== undefined ? draft.onCommand : cfg.chat.onCommand;
+    }
+
+    function readImage(file, opts, onOk, onErr) {
+      onErr('');
+      if (!file) return;
+      if (file.size > opts.maxBytes) {
+        return onErr(t('errTooBig')(Math.round(opts.maxBytes / 1024)));
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const img = new Image();
+        img.onload = () => {
+          if (opts.square) {
+            const ratio = img.width / img.height;
+            if (ratio < 0.85 || ratio > 1.15) {
+              return onErr(t('errSquare')(img.width, img.height));
+            }
+            if (img.width < opts.minPx || img.width > opts.maxPx || img.height < opts.minPx || img.height > opts.maxPx) {
+              return onErr(t('errSize')(img.width, img.height, opts.minPx, opts.maxPx));
+            }
+          }
+          onOk(dataUrl);
+        };
+        img.onerror = () => onErr(t('errReadImg'));
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function readAudio(file, maxBytes, onOk, onErr) {
+      onErr('');
+      if (!file) return;
+      if (file.size > maxBytes) {
+        return onErr(t('errTooBig')(Math.round(maxBytes / 1024)));
+      }
+      const reader = new FileReader();
+      reader.onload = () => onOk(reader.result);
+      reader.onerror = () => onErr(t('errReadAudio'));
+      reader.readAsDataURL(file);
+    }
+
+    $('reset-color').onclick = () => { $('ed-color').value = cfg.texts.color || '#594a9c'; };
+
+    $('preset-card').onchange = () => {
+      const v = $('preset-card').value;
+      if (v === '__custom__') return $('file-card').click();
+      draft.cardImage = v;
+      $('prev-card').src = v;
+      $('file-card').value = '';
+      $('err-card').textContent = '';
+    };
+    $('file-card').onchange = (e) => {
+      readImage(
+        e.target.files[0],
+        { maxBytes: 1500 * 1024, square: false },
+        (url) => { draft.cardImage = url; $('prev-card').src = url; $('preset-card').value = '__custom__'; },
+        (msg) => { $('err-card').textContent = msg; }
+      );
+    };
+
+    $('preset-stamp').onchange = () => {
+      const v = $('preset-stamp').value;
+      if (v === '__custom__') return $('file-stamp').click();
+      draft.stampImage = v;
+      $('prev-stamp').src = v;
+      $('file-stamp').value = '';
+      $('err-stamp').textContent = '';
+    };
+    $('file-stamp').onchange = (e) => {
+      readImage(
+        e.target.files[0],
+        { maxBytes: 400 * 1024, square: true, minPx: 64, maxPx: 512 },
+        (url) => { draft.stampImage = url; $('prev-stamp').src = url; $('preset-stamp').value = '__custom__'; },
+        (msg) => { $('err-stamp').textContent = msg; }
+      );
+    };
+
+    $('file-badge').onchange = (e) => {
+      readImage(
+        e.target.files[0],
+        { maxBytes: 400 * 1024, square: true, minPx: 64, maxPx: 512 },
+        (url) => { draft.badgeImage = url; $('prev-badge').src = url; $('prev-badge').style.visibility = 'visible'; },
+        (msg) => { $('err-badge').textContent = msg; }
+      );
+    };
+    $('reset-badge').onclick = () => {
+      delete draft.badgeImage;
+      $('file-badge').value = '';
+      $('err-badge').textContent = '';
+      $('prev-badge').src = '';
+      $('prev-badge').style.visibility = 'hidden';
+    };
+
+    $('ed-volume').oninput = () => {
+      $('vol-label').textContent = Math.round(parseFloat($('ed-volume').value) * 100) + '%';
+    };
+
+    $('preset-sound-stamp').onchange = () => {
+      const v = $('preset-sound-stamp').value;
+      if (v === '__custom__') return $('file-sound-stamp').click();
+      draft.soundStamp = v;
+      $('file-sound-stamp').value = '';
+      $('err-sound-stamp').textContent = '';
+    };
+    $('file-sound-stamp').onchange = (e) => {
+      readAudio(
+        e.target.files[0],
+        500 * 1024,
+        (url) => { draft.soundStamp = url; $('preset-sound-stamp').value = '__custom__'; },
+        (msg) => { $('err-sound-stamp').textContent = msg; }
+      );
+    };
+    $('play-sound-stamp').onclick = () => {
+      sound.play(draft.soundStamp || cfg.sounds.stamp, parseFloat($('ed-volume').value), 'stamp');
+    };
+
+    $('preset-sound-complete').onchange = () => {
+      const v = $('preset-sound-complete').value;
+      if (v === '__custom__') return $('file-sound-complete').click();
+      draft.soundComplete = v;
+      $('file-sound-complete').value = '';
+      $('err-sound-complete').textContent = '';
+    };
+    $('file-sound-complete').onchange = (e) => {
+      readAudio(
+        e.target.files[0],
+        500 * 1024,
+        (url) => { draft.soundComplete = url; $('preset-sound-complete').value = '__custom__'; },
+        (msg) => { $('err-sound-complete').textContent = msg; }
+      );
+    };
+    $('play-sound-complete').onclick = () => {
+      sound.play(draft.soundComplete || cfg.sounds.complete, parseFloat($('ed-volume').value), 'fanfare');
+    };
+
+    $('save-settings').onclick = () => {
+      draft.title = $('ed-title').value;
+      draft.footer = $('ed-footer').value;
+      draft.fontFamily = $('ed-font').value;
+      draft.textColor = $('ed-color').value;
+      draft.soundVolume = parseFloat($('ed-volume').value);
+      draft.notifyStamp = $('ed-notify-stamp').checked;
+      draft.onStamp = $('ed-on-stamp').value;
+      draft.notifyComplete = $('ed-notify-complete').checked;
+      draft.onComplete = $('ed-on-complete').value;
+      draft.onCommand = $('ed-on-command').value;
+      try {
+        store.saveSettings(draft);
+        $('save-ok').textContent = t('savedOk');
+        setTimeout(() => ($('save-ok').textContent = ''), 2500);
+      } catch {
+        alert(t('errQuota'));
+      }
+    };
+
+    $('reset-all').onclick = () => {
+      if (!confirm(t('confirmReset'))) return;
+      store.saveSettings({});
+      loadEditor();
+    };
+
+    function renderStatus() {
+      const s = store.status();
+      if (!s) {
+        $('status').className = '';
+        $('status').textContent = t('statusIdle');
+        return;
+      }
+      $('status').className = s.state;
+      $('status').textContent = `${s.text} (${new Date(s.at).toLocaleTimeString()})`;
+    }
+
+    function renderUsers() {
+      const users = store.users();
+      const rows = Object.entries(users)
+        .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0))
+        .map(([id, u]) => {
+          const tr = document.createElement('tr');
+
+          const name = document.createElement('td');
+          name.textContent = u.name;
+          if (id.startsWith('test:')) name.className = 'muted';
+
+          const stamps = document.createElement('input');
+          stamps.type = 'number';
+          stamps.min = 0;
+          stamps.max = total - 1;
+          stamps.value = u.stamps;
+          stamps.onchange = () => {
+            const all = store.users();
+            if (!all[id]) return;
+            all[id].stamps = Math.min(Math.max(parseInt(stamps.value, 10) || 0, 0), total - 1);
+            store.saveUsers(all);
+            renderUsers();
+          };
+
+          const completed = document.createElement('input');
+          completed.type = 'number';
+          completed.min = 0;
+          completed.value = u.completed || 0;
+          completed.onchange = () => {
+            const all = store.users();
+            if (!all[id]) return;
+            all[id].completed = Math.max(parseInt(completed.value, 10) || 0, 0);
+            store.saveUsers(all);
+            renderUsers();
+          };
+
+          const del = document.createElement('button');
+          del.className = 'danger';
+          del.textContent = '×';
+          del.onclick = () => {
+            if (!confirm(t('confirmDelete')(u.name))) return;
+            const all = store.users();
+            delete all[id];
+            store.saveUsers(all);
+            renderUsers();
+          };
+
+          const cells = [name, stamps, completed, del].map((c) => {
+            if (c.tagName === 'TD') return c;
+            const td = document.createElement('td');
+            td.append(c);
+            return td;
+          });
+          tr.append(...cells);
+          return tr;
+        });
+      $('users').replaceChildren(...rows);
+    }
+
+    $('test').onsubmit = (e) => {
+      e.preventDefault();
+      store.sendCommand({ type: 'stamp', name: $('test-name').value.trim() });
+    };
+
+    $('export').onclick = () => {
+      $('backup').value = JSON.stringify(store.users(), null, 1);
+      $('backup').select();
+    };
+
+    $('import').onclick = () => {
+      let data;
+      try {
+        data = JSON.parse($('backup').value);
+      } catch {
+        return alert(t('errNotJson'));
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return alert(t('errBadFormat'));
+      if (!confirm(t('confirmImport')(Object.keys(data).length))) return;
+      store.saveUsers(data);
+      renderUsers();
+    };
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === store.USERS) renderUsers();
+      if (e.key === store.STATUS) renderStatus();
+    });
+    loadEditor();
+    applyLang();
+    renderUsers();
+  </script>
+</body>
+</html>
