@@ -18,10 +18,11 @@ html, body {
 }
 
 #card-wrap {
+  --card-w: min(var(--w), 88vw, calc(82vh * var(--aspect)));
   position: relative;
-  width: var(--w);
+  width: var(--card-w);
   aspect-ratio: var(--aspect);
-  font-size: calc(var(--w) / 30);
+  font-size: calc(var(--card-w) / 30);
   font-family: var(--font-family, "Montserrat", "Segoe UI", system-ui, sans-serif);
 }
 

@@ -15,6 +15,9 @@
 
   function applySettings() {
     const s = store.settings();
+    cfg.rewardId = s.rewardId !== undefined ? s.rewardId : (baseCfg.rewardId || '');
+    cfg.rewardTitle = s.rewardTitle !== undefined ? s.rewardTitle : baseCfg.rewardTitle;
+
     cfg.card.image = s.cardImage || baseCfg.card.image;
     cfg.card.badgeImage = s.badgeImage || '';
     cfg.stamp.image = s.stampImage || baseCfg.stamp.image;
@@ -24,11 +27,16 @@
     cfg.texts.color = s.textColor || baseCfg.texts.color || '#594a9c';
 
     if (cfg.chat) {
+      cfg.chat.enabled = s.chatEnabled !== undefined ? !!s.chatEnabled : (baseCfg.chat.enabled !== false);
+      cfg.chat.command = s.chatCommand !== undefined ? s.chatCommand : baseCfg.chat.command;
+      cfg.chat.cooldownSec =
+        s.chatCooldown !== undefined ? Math.max(0, Number(s.chatCooldown) || 0) : baseCfg.chat.cooldownSec;
       cfg.chat.notifyStamp = s.notifyStamp !== undefined ? s.notifyStamp : (baseCfg.chat.notifyStamp !== false);
       cfg.chat.notifyComplete = s.notifyComplete !== undefined ? s.notifyComplete : (baseCfg.chat.notifyComplete !== false);
       cfg.chat.onStamp = s.onStamp !== undefined ? s.onStamp : baseCfg.chat.onStamp;
       cfg.chat.onComplete = s.onComplete !== undefined ? s.onComplete : baseCfg.chat.onComplete;
       cfg.chat.onCommand = s.onCommand !== undefined ? s.onCommand : baseCfg.chat.onCommand;
+      cfg.chat.onCommandEmpty = s.onCommandEmpty !== undefined ? s.onCommandEmpty : baseCfg.chat.onCommandEmpty;
     }
 
     if (cfg.sounds) {
@@ -208,6 +216,7 @@
   const queue = [];
   let busy = false;
   let broadcasterId = null;
+  let connectGen = 0;
   const chatCooldowns = new Map();
 
   async function drain() {
@@ -237,19 +246,17 @@
   async function sendChat(message) {
     if (!message || !broadcasterId || !cfg.chat || !cfg.chat.enabled) return;
     try {
-      await fetch('https://api.twitch.tv/helix/chat/messages', {
+      const res = await auth.helixFetch('/chat/messages', {
         method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + (await auth.getToken()),
-          'Client-Id': cfg.clientId,
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({
           broadcaster_id: broadcasterId,
           sender_id: broadcasterId,
           message,
         }),
       });
+      if (!res.ok) {
+        console.warn('[loyalty-card] Twitch отклонил сообщение в чат:', res.status, res.body);
+      }
     } catch (e) {
       console.error('[loyalty-card] ошибка отправки в чат:', e);
     }
@@ -279,8 +286,13 @@
   }
 
   function onRedemption(ev) {
-    const wanted = cfg.rewardTitle.trim().toLowerCase();
-    if (ev.reward.title.trim().toLowerCase() !== wanted) return;
+    if (!ev || !ev.reward) return;
+    if (cfg.rewardId) {
+      if (ev.reward.id !== cfg.rewardId) return;
+    } else {
+      const wanted = (cfg.rewardTitle || '').trim().toLowerCase();
+      if (!wanted || (ev.reward.title || '').trim().toLowerCase() !== wanted) return;
+    }
     if (store.alreadySeen(ev.id)) return;
     addStamp(ev.user_id, ev.user_name || ev.user_login, true);
   }
@@ -289,11 +301,11 @@
     if (!cfg.chat || !cfg.chat.enabled || !cfg.chat.command) return;
     const text = (ev.message && ev.message.text ? ev.message.text : '').trim().toLowerCase();
     const cmd = cfg.chat.command.trim().toLowerCase();
-    if (text !== cmd && !text.startsWith(cmd + ' ')) return;
+    if (!cmd || (text !== cmd && !text.startsWith(cmd + ' '))) return;
 
     const uid = ev.chatter_user_id;
     const now = Date.now();
-    const cdMs = (cfg.chat.cooldownSec || 10) * 1000;
+    const cdMs = (cfg.chat.cooldownSec !== undefined ? cfg.chat.cooldownSec : 10) * 1000;
     if (now - (chatCooldowns.get(uid) || 0) < cdMs) return;
     chatCooldowns.set(uid, now);
 
@@ -323,25 +335,39 @@
     console.log(`[loyalty-card] ${state}: ${text}`);
   }
 
-  function showCode(info) {
-    $('auth').hidden = !info;
-    if (!info) return;
-    $('auth-code').textContent = info.code;
-    $('auth-url').textContent = info.url.replace(/^https?:\/\/(www\.)?/, '').split('?')[0];
-    status('auth', 'Ждёт авторизации — введи код ' + info.code + ' на twitch.tv/activate');
-  }
-
   function fatal(text) {
     $('fatal').hidden = false;
     $('fatal').textContent = text;
     status('error', text);
   }
 
+  function disconnectWaitingAuth() {
+    connectGen++;
+    eventsub.stop();
+    broadcasterId = null;
+    status('auth', 'Подключи Twitch в док-панели (admin.html)');
+  }
+
   async function connect() {
+    const gen = ++connectGen;
+    eventsub.stop();
+    broadcasterId = null;
+
+    if (!auth.getClientId()) {
+      return status('error', 'Client ID не задан (см. расширенные настройки admin.html)');
+    }
+    if (!auth.hasToken()) {
+      return status('auth', 'Подключи Twitch в док-панели (admin.html)');
+    }
+
     for (;;) {
+      if (gen !== connectGen) return;
       try {
-        if (!auth.hasToken()) await auth.deviceFlow(showCode);
+        if (!auth.hasToken()) {
+          return disconnectWaitingAuth();
+        }
         const me = await auth.validate();
+        if (gen !== connectGen) return;
         broadcasterId = me.user_id;
         eventsub.start({
           userId: me.user_id,
@@ -350,11 +376,19 @@
           onEvent: onRedemption,
           onChat: onChatMessage,
           onStatus: status,
-          onAuthLost: connect,
+          onFatalStatus: (msg) => {
+            status('error', msg);
+          },
+          onAuthLost: () => {
+            if (gen === connectGen) disconnectWaitingAuth();
+          },
         });
         return;
       } catch (e) {
-        if (e instanceof auth.AuthLost) continue;
+        if (gen !== connectGen) return;
+        if (e instanceof auth.AuthLost) {
+          return disconnectWaitingAuth();
+        }
         status('error', e.message);
         await sleep(5000);
       }
@@ -365,10 +399,30 @@
     applySettings();
     setupCard();
     store.onCommand((cmd) => cmd.type === 'stamp' && testStamp(cmd.name));
+
+    const isDemo = params.has('demo');
+    const isDebug = Boolean(cfg.debug.wsUrl);
+
     window.addEventListener('storage', (e) => {
       if (e.key === store.SETTINGS) {
+        const prevChatEnabled = cfg.chat ? cfg.chat.enabled : false;
+        const prevClientId = auth.getClientId();
         applySettings();
         setupCard();
+
+        if (!isDemo && !isDebug) {
+          const nextClientId = auth.getClientId();
+          const nextChatEnabled = cfg.chat ? cfg.chat.enabled : false;
+          if (nextClientId !== prevClientId) {
+            if (auth.hasToken()) connect();
+            else disconnectWaitingAuth();
+          } else if (nextChatEnabled !== prevChatEnabled && broadcasterId) {
+            connect();
+          }
+        }
+      } else if (e.key === auth.KEY && !isDemo && !isDebug) {
+        if (e.newValue) connect();
+        else disconnectWaitingAuth();
       }
     });
 
@@ -376,7 +430,7 @@
       return fatal(`В config.js слотов (${cfg.slots.length}) меньше, чем totalStamps (${cfg.totalStamps})`);
     }
 
-    if (params.has('demo')) {
+    if (isDemo) {
       status('demo', 'Демо-режим: Twitch не подключён');
       testStamp('Demo_Viewer');
       window.addEventListener('keydown', (e) => e.code === 'Space' && testStamp('Demo_Viewer'));
@@ -384,7 +438,7 @@
       return;
     }
 
-    if (cfg.debug.wsUrl) {
+    if (isDebug) {
       return eventsub.start({
         userId: '1',
         getToken: async () => 'mock',
@@ -396,14 +450,16 @@
       });
     }
 
-    if (!cfg.clientId) return fatal('Впиши clientId в config.js (см. README)');
+    if (!auth.getClientId()) {
+      return fatal('Укажи Client ID в расширенных настройках admin.html или в config.js');
+    }
 
     connect();
     setInterval(() => {
+      if (!auth.hasToken()) return;
       auth.validate().catch((e) => {
         if (e instanceof auth.AuthLost) {
-          eventsub.stop();
-          connect();
+          disconnectWaitingAuth();
         }
       });
     }, 60 * 60 * 1000);

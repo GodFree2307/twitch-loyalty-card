@@ -12,13 +12,20 @@
   let backoff = 1000;
   let retryTimer = null;
 
+  function getClientId() {
+    if (window.LC && window.LC.auth && window.LC.auth.getClientId) {
+      return window.LC.auth.getClientId();
+    }
+    return cfg.clientId;
+  }
+
   async function subscribeOne(sessionId, type, condition) {
     for (let attempt = 0; ; attempt++) {
       const r = await fetch(SUBS_URL, {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + (await opts.getToken()),
-          'Client-Id': cfg.clientId,
+          'Client-Id': getClientId(),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -34,19 +41,37 @@
         continue;
       }
       const body = await r.json().catch(() => ({}));
-      throw new Error(`подписка ${type} отклонена (${r.status}): ${body.message || ''}`);
+      const err = new Error(`подписка ${type} отклонена (${r.status}): ${body.message || ''}`);
+      err.status = r.status;
+      throw err;
     }
   }
 
   async function subscribeAll(sessionId) {
-    await subscribeOne(sessionId, TYPE_REDEMPTION, {
-      broadcaster_user_id: opts.userId,
-    });
-    if (cfg.chat && cfg.chat.enabled) {
-      await subscribeOne(sessionId, TYPE_CHAT, {
+    try {
+      await subscribeOne(sessionId, TYPE_REDEMPTION, {
         broadcaster_user_id: opts.userId,
-        user_id: opts.userId,
       });
+    } catch (e) {
+      if (e.status === 403) {
+        const err = new Error('Баллы канала недоступны (нужен статус Компаньона/Партнёра Twitch)');
+        err.code = 'channel_points_unavailable';
+        err.status = 403;
+        throw err;
+      }
+      throw e;
+    }
+
+    if (cfg.chat && cfg.chat.enabled) {
+      try {
+        await subscribeOne(sessionId, TYPE_CHAT, {
+          broadcaster_user_id: opts.userId,
+          user_id: opts.userId,
+        });
+      } catch (e) {
+        if (window.LC && window.LC.auth && e instanceof window.LC.auth.AuthLost) throw e;
+        console.warn('[loyalty-card] не удалось подписаться на чат:', e.message);
+      }
     }
   }
 
@@ -86,9 +111,17 @@
           try {
             await subscribeAll(msg.payload.session.id);
           } catch (e) {
-            if (e instanceof LC.auth.AuthLost) {
+            if (window.LC && window.LC.auth && e instanceof window.LC.auth.AuthLost) {
               ws.close();
               return opts.onAuthLost();
+            }
+            if (e.code === 'channel_points_unavailable') {
+              stopped = true;
+              clearTimeout(conn.timer);
+              ws.close();
+              if (opts.onFatalStatus) opts.onFatalStatus(e.message, e.code);
+              else opts.onStatus('error', e.message);
+              return;
             }
             opts.onStatus('error', e.message);
             return ws.close();

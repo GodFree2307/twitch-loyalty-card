@@ -21,8 +21,9 @@ $mime = @{
 }
 
 Write-Host "Server started! Keep this window open during your stream." -ForegroundColor Green
-Write-Host "Overlay: http://localhost:$port/index.html"
-Write-Host "Demo:    http://localhost:$port/index.html?demo=1"
+Write-Host "Landing: http://localhost:$port/"
+Write-Host "Overlay: http://localhost:$port/overlay.html"
+Write-Host "Demo:    http://localhost:$port/overlay.html?demo=1"
 Write-Host "Admin:   http://localhost:$port/admin.html"
 Write-Host ""
 

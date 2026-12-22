@@ -4,23 +4,27 @@
   <meta charset="utf-8">
   <title>Loyalty Card — Admin Panel</title>
   <style>
-    body { margin: 0; padding: 12px; background: #1b1830; color: #eee; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; max-width: 760px; }
+    body { margin: 0; padding: 12px; background: #1b1830; color: #eee; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; max-width: 760px; box-sizing: border-box; }
+    [hidden] { display: none !important; }
     h2 { font-size: 15px; margin: 20px 0 8px; color: #b28dff; border-bottom: 1px solid #332e55; padding-bottom: 4px; }
     input, button, textarea, select { font: inherit; border-radius: 6px; border: 1px solid #453f6b; background: #262243; color: #eee; padding: 6px 8px; }
-    input[type="text"] { width: 100%; box-sizing: border-box; }
+    input[type="text"], input[type="number"] { width: 100%; box-sizing: border-box; }
     input[type="file"] { padding: 4px; font-size: 12px; max-width: 230px; }
     input[type="checkbox"] { width: auto; accent-color: #8a6bff; transform: scale(1.15); }
     input[type="color"] { width: 44px; height: 34px; padding: 2px; cursor: pointer; }
-    button { cursor: pointer; background: #5b46b8; border-color: #5b46b8; }
+    button { cursor: pointer; background: #5b46b8; border-color: #5b46b8; color: #fff; }
     button:hover { background: #6c56cf; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
     button.secondary { background: #342f59; border-color: #4c457a; }
     button.danger { background: #7a2d43; border-color: #7a2d43; }
+    button.small { padding: 4px 8px; font-size: 12px; }
+    a { color: #b28dff; }
     table { border-collapse: collapse; width: 100%; }
     td, th { padding: 4px 6px; text-align: left; border-bottom: 1px solid #332e55; }
     td input { width: 52px; }
     textarea { width: 100%; height: 80px; box-sizing: border-box; font-family: monospace; font-size: 12px; }
     .topbar { display: flex; gap: 8px; align-items: center; }
-    #status { flex: 1; padding: 8px 10px; border-radius: 6px; background: #262243; }
+    #status { flex: 1; padding: 8px 10px; border-radius: 6px; background: #262243; font-size: 13px; }
     #status.ok { background: #1f4d3a; } #status.error { background: #6b2438; } #status.auth { background: #5c4a1c; }
     .lang-switch { display: flex; gap: 4px; }
     .lang-switch button { padding: 6px 10px; font-size: 12px; font-weight: 600; background: #262243; border-color: #453f6b; opacity: .7; }
@@ -30,10 +34,23 @@
     .field label { display: block; font-size: 12px; color: #bfb6e6; margin-bottom: 4px; }
     .field label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #eee; cursor: pointer; }
     .hint { font-size: 11px; color: #9c93c4; margin-top: 3px; }
+    .ok-msg { font-size: 12px; color: #7ae582; margin-top: 4px; }
     .err { font-size: 12px; color: #ff7b9c; margin-top: 4px; }
+    .warn-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #4a3a18; border: 1px solid #8a6c27; font-size: 12px; color: #ffe7a8; }
     .preview { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #453f6b; background: #141126; }
     .preview.wide { width: 68px; }
     .muted { opacity: .6; }
+    .card-box { background: #221e3a; border: 1px solid #352f59; border-radius: 10px; padding: 12px; margin-top: 8px; }
+    .user-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #1f4d3a; color: #b7f5d5; font-weight: 600; font-size: 13px; }
+    .auth-flow { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: #18142b; border: 1px solid #3c3563; border-radius: 8px; padding: 12px; }
+    .qr-wrap { background: #fff; padding: 6px; border-radius: 8px; line-height: 0; flex-shrink: 0; }
+    .auth-details { flex: 1; min-width: 190px; }
+    .code-display { font: 700 28px/1.15 "Segoe UI", ui-monospace, monospace; letter-spacing: .14em; color: #d0b8ff; margin: 4px 0 8px; user-select: all; }
+    .reward-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid #332e55; }
+    details.subbox { margin-top: 8px; background: #1a1630; border: 1px solid #37315a; border-radius: 8px; padding: 8px 10px; }
+    details.subbox > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #c7b4ff; list-style-position: inside; }
+    details.subbox[open] > summary { margin-bottom: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
   </style>
 </head>
 <body>
@@ -42,6 +59,92 @@
     <div class="lang-switch">
       <button type="button" id="lang-ru">RU</button>
       <button type="button" id="lang-en">EN</button>
+    </div>
+  </div>
+
+  <h2 data-i18n="hTwitch">Подключение Twitch</h2>
+  <div class="card-box">
+    <div id="twitch-disconnected">
+      <div class="hint" style="margin-top:0; margin-bottom:8px" data-i18n="twitchDesc">
+        Авторизация происходит здесь — на самом стриме код активации больше не появится.
+      </div>
+      <div class="row">
+        <button type="button" id="btn-connect" data-i18n="btnConnect">Подключить Twitch</button>
+      </div>
+      <div id="auth-box" class="auth-flow" hidden>
+        <div id="auth-qr" class="qr-wrap"></div>
+        <div class="auth-details">
+          <div class="hint" style="margin-top:0" data-i18n="authStep">Отсканируй QR-код с телефона или открой ссылку и введи код:</div>
+          <div id="auth-code" class="code-display"></div>
+          <div class="row" style="margin-bottom:8px">
+            <button type="button" id="btn-copy-code" class="secondary small" data-i18n="btnCopyCode">Скопировать код</button>
+            <button type="button" id="btn-auth-cancel" class="secondary small" data-i18n="btnCancel">Отмена</button>
+          </div>
+          <div class="row">
+            <a id="auth-link" href="https://www.twitch.tv/activate" target="_blank" rel="noopener">twitch.tv/activate</a>
+            <button type="button" id="btn-copy-link" class="secondary small" data-i18n="btnCopyLink">Скопировать ссылку</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="twitch-connected" hidden>
+      <div class="row">
+        <span id="twitch-user" class="user-badge">@channel</span>
+        <button type="button" id="btn-reconnect" class="secondary small" data-i18n="btnReconnect">Переподключить</button>
+        <button type="button" id="btn-logout" class="danger small" data-i18n="btnLogout">Выйти</button>
+      </div>
+      <div id="scope-warn" class="warn-box" hidden>
+        <div data-i18n="scopeWarn">Токен выдан без права создавать награды на Twitch. Переподключи аккаунт, чтобы кнопка создания награды работала.</div>
+        <div style="margin-top:6px">
+          <button type="button" id="btn-scope-reconnect" class="small" data-i18n="btnGrantReconnect">Переподключить с нужными правами</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="auth-err" class="err"></div>
+
+    <div class="reward-block">
+      <div class="field" style="margin-bottom:6px">
+        <label data-i18n="lblReward">Награда за баллы канала</label>
+        <div class="row">
+          <select id="ed-reward-select" style="flex:1; min-width:180px">
+            <option value="__manual__" data-i18n="optManualReward">Ввести название вручную…</option>
+          </select>
+          <button type="button" id="btn-refresh-rewards" class="secondary small" title="Refresh">↻</button>
+        </div>
+      </div>
+      <div id="ed-reward-title-wrap" class="field" style="margin-bottom:6px">
+        <input id="ed-reward-title" type="text" placeholder="Отметка">
+      </div>
+      <div id="reward-hint" class="hint"></div>
+      <div id="reward-msg" class="ok-msg"></div>
+      <div id="reward-err" class="err"></div>
+
+      <details id="create-reward-box" class="subbox">
+        <summary data-i18n="sumCreateReward">+ Создать новую награду на Twitch</summary>
+        <div class="field">
+          <label data-i18n="lblNewRewardTitle">Название награды</label>
+          <input id="new-reward-title" type="text" value="Отметка" maxlength="45">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label data-i18n="lblNewRewardCost">Стоимость (баллы)</label>
+            <input id="new-reward-cost" type="number" min="1" max="1000000000" value="100">
+          </div>
+          <div class="field">
+            <label data-i18n="lblNewRewardLimit">Лимит на зрителя за стрим (0 = без лимита)</label>
+            <input id="new-reward-limit" type="number" min="0" value="1">
+          </div>
+        </div>
+        <div class="field">
+          <label class="check">
+            <input id="new-reward-skip" type="checkbox" checked>
+            <span data-i18n="chkNewRewardSkip">Автоподтверждение (пропускать очередь запросов)</span>
+          </label>
+        </div>
+        <button type="button" id="btn-create-reward" data-i18n="btnCreateReward">Создать награду</button>
+      </details>
     </div>
   </div>
 
@@ -166,6 +269,21 @@
   <div id="chat-vars-hint" class="hint" style="margin-bottom:10px"></div>
 
   <div class="field">
+    <label class="check"><input id="ed-chat-enabled" type="checkbox"> <span data-i18n="chkChatEnabled">Включить уведомления и команду в чате Twitch</span></label>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:12px">
+    <div class="field" style="margin-bottom:0">
+      <label data-i18n="lblChatCmd">Команда в чате</label>
+      <input id="ed-chat-command" type="text" placeholder="!card">
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label data-i18n="lblChatCooldown">Кулдаун (сек.)</label>
+      <input id="ed-chat-cooldown" type="number" min="0" value="10">
+    </div>
+  </div>
+
+  <div class="field">
     <label class="check"><input id="ed-notify-stamp" type="checkbox"> <span data-i18n="chkNotifyStamp">Уведомление в чат при использовании награды</span></label>
     <input id="ed-on-stamp" type="text" style="margin-top:4px">
   </div>
@@ -176,9 +294,25 @@
   </div>
 
   <div class="field">
-    <label data-i18n="lblCmdReply">Ответ на команду !card</label>
+    <label id="lbl-cmd-reply">Ответ на команду !card</label>
     <input id="ed-on-command" type="text">
   </div>
+
+  <div class="field">
+    <label data-i18n="lblCmdEmpty">Ответ, если у зрителя ещё нет отметок</label>
+    <input id="ed-on-command-empty" type="text">
+  </div>
+
+  <details class="subbox" style="margin-bottom:14px">
+    <summary data-i18n="sumAdvanced">Расширенные настройки (свой Client ID)</summary>
+    <div class="field" style="margin-bottom:4px">
+      <label data-i18n="lblClientId">Свой Twitch Client ID (необязательно)</label>
+      <input id="ed-client-id" type="text">
+      <div class="hint" data-i18n="hintClientId">
+        Оставь поле пустым, чтобы использовать встроенный общий Client ID. При изменении значения текущая сессия Twitch завершится.
+      </div>
+    </div>
+  </details>
 
   <div class="row">
     <button id="save-settings" data-i18n="btnSave">Сохранить настройки</button>
@@ -209,8 +343,10 @@
   <script src="config.js"></script>
   <script src="js/store.js"></script>
   <script src="js/sound.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/qrcode.js"></script>
   <script>
-    const { store, sound } = window.LC;
+    const { store, sound, auth, qrcode } = window.LC;
     const cfg = window.LC_CONFIG;
     const total = cfg.totalStamps;
     const $ = (id) => document.getElementById(id);
@@ -219,6 +355,43 @@
       ru: {
         pageTitle: 'Loyalty Card — панель',
         statusIdle: 'Оверлей ещё не запускался',
+        hTwitch: 'Подключение Twitch',
+        twitchDesc: 'Авторизация происходит здесь — на самом стриме код активации больше не появится.',
+        btnConnect: 'Подключить Twitch',
+        authStep: 'Отсканируй QR-код с телефона или открой ссылку и введи код:',
+        btnCopyCode: 'Скопировать код',
+        btnCopyLink: 'Скопировать ссылку',
+        copied: 'Скопировано ✓',
+        btnCancel: 'Отмена',
+        btnReconnect: 'Переподключить',
+        btnLogout: 'Выйти',
+        scopeWarn: 'Токен выдан без права создавать награды на Twitch. Переподключи аккаунт, чтобы кнопка создания награды работала.',
+        btnGrantReconnect: 'Переподключить с нужными правами',
+        lblReward: 'Награда за баллы канала',
+        optManualReward: 'Ввести название вручную…',
+        sumCreateReward: '+ Создать новую награду на Twitch',
+        lblNewRewardTitle: 'Название награды',
+        lblNewRewardCost: 'Стоимость (баллы)',
+        lblNewRewardLimit: 'Лимит на зрителя за стрим (0 = без лимита)',
+        chkNewRewardSkip: 'Автоподтверждение (пропускать очередь запросов)',
+        btnCreateReward: 'Создать награду',
+        rewardHintConnect: 'Подключи Twitch выше, чтобы выбрать награду из списка или создать новую в 1 клик.',
+        rewardHintSelected: (title, id) => (id ? `Привязано по ID: ${title} (переименование не сломает виджет)` : `Поиск по названию: «${title}»`),
+        rewardSaved: 'Награда сохранена!',
+        rewardCreated: (title) => `Награда «${title}» создана и выбрана!`,
+        rewardErrConnectFirst: 'Сначала подключи аккаунт Twitch.',
+        rewardErrTitle: 'Введи название награды (1–45 символов).',
+        rewardErrCost: 'Стоимость должна быть не меньше 1 балла.',
+        rewardErr403: 'Twitch отклонил запрос (403): убедись, что у канала есть Компаньон/Партнёр и выданы права на управление наградами.',
+        rewardErr400: 'Twitch не создал награду (возможно, такое название уже существует).',
+        rewardErrLoad: (st) => `Не удалось загрузить список наград (${st}). Можно ввести название вручную.`,
+        rewardErrLoad403: 'Баллы канала недоступны для этого аккаунта (нужен Компаньон или Партнёр Twitch).',
+        rewardLoading: 'Загружаю награды…',
+        rewardCount: (n) => `Найдено наград: ${n}.`,
+        authExpired: 'Срок действия кода истёк — нажми «Подключить Twitch» ещё раз.',
+        authDenied: 'Авторизация отклонена.',
+        authErrPrefix: 'Ошибка авторизации: ',
+        confirmLogout: 'Отключить текущий аккаунт Twitch?',
         hTest: 'Тестовый штамп',
         btnStamp: 'Поставить',
         hEditor: 'Редактор карточки',
@@ -262,9 +435,17 @@
         sndCannon: 'Пушечный выстрел',
         hChat: 'Чат и команды',
         chatVars: 'Переменные: <b>{name}</b> — ник, <b>{stamps}</b> — штампы, <b>{total}</b> — всего слотов, <b>{completed}</b> — собрано карточек, <b>{tier}</b> — уровень.',
+        chkChatEnabled: 'Включить уведомления и команду в чате Twitch',
+        lblChatCmd: 'Команда в чате',
+        lblChatCooldown: 'Кулдаун (сек.)',
         chkNotifyStamp: 'Уведомление в чат при использовании награды',
         chkNotifyComplete: 'Уведомление в чат при заполнении карточки',
-        lblCmdReply: 'Ответ на команду !card',
+        lblCmdReply: (cmd) => `Ответ на команду ${cmd || '!card'}`,
+        lblCmdEmpty: 'Ответ, если у зрителя ещё нет отметок',
+        sumAdvanced: 'Расширенные настройки (свой Client ID)',
+        lblClientId: 'Свой Twitch Client ID (необязательно)',
+        phClientId: (def) => (def ? `По умолчанию: встроенный (${def.slice(0, 6)}…)` : 'Вставь свой Client ID'),
+        hintClientId: 'Оставь поле пустым, чтобы использовать встроенный общий Client ID. При изменении значения текущая сессия Twitch завершится.',
         btnSave: 'Сохранить настройки',
         btnResetAll: 'Сбросить всё по умолчанию',
         savedOk: 'Сохранено и применено!',
@@ -287,10 +468,49 @@
         errNotJson: 'Это не JSON',
         errBadFormat: 'Неверный формат',
         confirmImport: (n) => `Заменить все счётчики (${n} зрителей)?`,
+        defaultRewardTitle: 'Отметка',
+        ptsUnit: 'баллов',
       },
       en: {
         pageTitle: 'Loyalty Card — Admin Panel',
         statusIdle: 'Overlay has not started yet',
+        hTwitch: 'Twitch Connection',
+        twitchDesc: 'Sign in right here — activation codes will never appear on your live stream.',
+        btnConnect: 'Connect Twitch',
+        authStep: 'Scan the QR code on your phone or open the link and enter the code:',
+        btnCopyCode: 'Copy code',
+        btnCopyLink: 'Copy link',
+        copied: 'Copied ✓',
+        btnCancel: 'Cancel',
+        btnReconnect: 'Reconnect',
+        btnLogout: 'Sign out',
+        scopeWarn: 'This token cannot create Twitch rewards. Reconnect to grant reward management permission.',
+        btnGrantReconnect: 'Reconnect with permissions',
+        lblReward: 'Channel Points Reward',
+        optManualReward: 'Enter reward title manually…',
+        sumCreateReward: '+ Create a new Twitch reward',
+        lblNewRewardTitle: 'Reward title',
+        lblNewRewardCost: 'Cost (points)',
+        lblNewRewardLimit: 'Limit per viewer per stream (0 = unlimited)',
+        chkNewRewardSkip: 'Auto-fulfill (skip request queue)',
+        btnCreateReward: 'Create reward',
+        rewardHintConnect: 'Connect Twitch above to pick a reward from a list or create one in 1 click.',
+        rewardHintSelected: (title, id) => (id ? `Linked by ID: ${title} (renaming won't break it)` : `Matching by title: "${title}"`),
+        rewardSaved: 'Reward saved!',
+        rewardCreated: (title) => `Reward "${title}" created & selected!`,
+        rewardErrConnectFirst: 'Connect your Twitch account first.',
+        rewardErrTitle: 'Enter a reward title (1–45 chars).',
+        rewardErrCost: 'Cost must be at least 1 point.',
+        rewardErr403: 'Twitch rejected the request (403): make sure the channel is Affiliate/Partner and reward permissions are granted.',
+        rewardErr400: 'Could not create reward (a reward with that title may already exist).',
+        rewardErrLoad: (st) => `Failed to load rewards (${st}). You can enter the title manually.`,
+        rewardErrLoad403: 'Channel Points are unavailable for this account (Affiliate or Partner required).',
+        rewardLoading: 'Loading rewards…',
+        rewardCount: (n) => `Rewards found: ${n}.`,
+        authExpired: 'Code expired — click "Connect Twitch" to try again.',
+        authDenied: 'Authorization was denied.',
+        authErrPrefix: 'Auth error: ',
+        confirmLogout: 'Disconnect the current Twitch account?',
         hTest: 'Test Stamp',
         btnStamp: 'Stamp',
         hEditor: 'Card Editor',
@@ -334,9 +554,17 @@
         sndCannon: 'Cannon shot',
         hChat: 'Chat & Commands',
         chatVars: 'Variables: <b>{name}</b> — username, <b>{stamps}</b> — stamps, <b>{total}</b> — total slots, <b>{completed}</b> — completed cards, <b>{tier}</b> — tier.',
+        chkChatEnabled: 'Enable Twitch chat notifications and command',
+        lblChatCmd: 'Chat command',
+        lblChatCooldown: 'Cooldown (sec)',
         chkNotifyStamp: 'Chat notification on reward redemption',
         chkNotifyComplete: 'Chat notification on card completion',
-        lblCmdReply: 'Reply to !card command',
+        lblCmdReply: (cmd) => `Reply to ${cmd || '!card'} command`,
+        lblCmdEmpty: 'Reply when viewer has no stamps yet',
+        sumAdvanced: 'Advanced settings (custom Client ID)',
+        lblClientId: 'Custom Twitch Client ID (optional)',
+        phClientId: (def) => (def ? `Default: built-in (${def.slice(0, 6)}…)` : 'Enter your Client ID'),
+        hintClientId: 'Leave blank to use the built-in shared Client ID. Changing it signs out your current Twitch session.',
         btnSave: 'Save settings',
         btnResetAll: 'Reset all to defaults',
         savedOk: 'Saved & applied!',
@@ -359,11 +587,52 @@
         errNotJson: 'Invalid JSON',
         errBadFormat: 'Invalid format',
         confirmImport: (n) => `Replace all counters (${n} viewers)?`,
+        defaultRewardTitle: 'Check-in',
+        ptsUnit: 'pts',
       },
     };
 
-    let lang = localStorage.getItem('lc.lang') === 'en' ? 'en' : 'ru';
+    const storedLang = localStorage.getItem('lc.lang');
+    let lang = storedLang === 'en' || storedLang === 'ru'
+      ? storedLang
+      : ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
     const t = (key) => I18N[lang][key];
+
+    let draft = store.settings();
+    let currentUser = null;
+    let loadedRewards = [];
+    let authAbort = null;
+    let lastAuthUrl = 'https://www.twitch.tv/activate';
+
+    async function copyText(text, btn) {
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch {}
+      if (!ok) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+      if (ok && btn) {
+        const prev = btn.textContent;
+        btn.textContent = t('copied');
+        setTimeout(() => { btn.textContent = prev; }, 1600);
+      }
+    }
+
+    function updateCmdLabel() {
+      const cmd = ($('ed-chat-command').value || cfg.chat.command || '!card').trim();
+      $('lbl-cmd-reply').textContent = t('lblCmdReply')(cmd);
+    }
 
     function applyLang() {
       document.documentElement.lang = lang;
@@ -372,23 +641,293 @@
       $('lang-en').classList.toggle('active', lang === 'en');
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const k = el.getAttribute('data-i18n');
-        if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
+        if (typeof I18N[lang][k] === 'string') el.textContent = I18N[lang][k];
       });
       $('chat-vars-hint').innerHTML = t('chatVars');
       $('backup').placeholder = t('phBackup');
+      $('ed-client-id').placeholder = t('phClientId')(cfg.clientId);
+      $('ed-reward-title').placeholder = t('defaultRewardTitle');
+      updateCmdLabel();
+      renderRewardOptions();
       renderStatus();
     }
 
     $('lang-ru').onclick = () => { lang = 'ru'; localStorage.setItem('lc.lang', 'ru'); applyLang(); };
     $('lang-en').onclick = () => { lang = 'en'; localStorage.setItem('lc.lang', 'en'); applyLang(); };
 
-    let draft = store.settings();
-
     function syncSelect(selectEl, val, fallback) {
       const target = val || fallback;
       const hasOpt = [...selectEl.options].some((o) => o.value === target);
       selectEl.value = hasOpt ? target : '__custom__';
     }
+
+    function renderRewardOptions() {
+      const sel = $('ed-reward-select');
+      const curId = draft.rewardId !== undefined ? draft.rewardId : (cfg.rewardId || '');
+      const curTitle = draft.rewardTitle !== undefined ? draft.rewardTitle : cfg.rewardTitle;
+
+      const opts = [];
+      for (const rw of loadedRewards) {
+        const opt = document.createElement('option');
+        opt.value = rw.id;
+        opt.textContent = `${rw.title} (${rw.cost} ${t('ptsUnit')})`;
+        opts.push(opt);
+      }
+      const manual = document.createElement('option');
+      manual.value = '__manual__';
+      manual.textContent = t('optManualReward');
+      opts.push(manual);
+      sel.replaceChildren(...opts);
+
+      let matchedId = '';
+      if (curId && loadedRewards.some((r) => r.id === curId)) {
+        matchedId = curId;
+      } else if (curTitle) {
+        const found = loadedRewards.find(
+          (r) => r.title.trim().toLowerCase() === curTitle.trim().toLowerCase()
+        );
+        if (found) matchedId = found.id;
+      }
+
+      sel.value = matchedId || '__manual__';
+      $('ed-reward-title-wrap').hidden = sel.value !== '__manual__';
+      $('ed-reward-title').value = curTitle || '';
+
+      if (!currentUser) {
+        $('reward-hint').textContent = t('rewardHintConnect');
+      } else if (curTitle || curId) {
+        const selectedObj = loadedRewards.find((r) => r.id === matchedId);
+        $('reward-hint').textContent = t('rewardHintSelected')(
+          selectedObj ? selectedObj.title : curTitle,
+          matchedId ? matchedId : ''
+        );
+      } else {
+        $('reward-hint').textContent = '';
+      }
+    }
+
+    function persistRewardSelection(rewardId, rewardTitle, message) {
+      draft = store.settings();
+      draft.rewardId = rewardId || '';
+      draft.rewardTitle = rewardTitle || '';
+      try {
+        store.saveSettings(draft);
+        $('ed-reward-title').value = draft.rewardTitle;
+        renderRewardOptions();
+        if (message) {
+          $('reward-msg').textContent = message;
+          setTimeout(() => { if ($('reward-msg').textContent === message) $('reward-msg').textContent = ''; }, 3000);
+        }
+      } catch {
+        $('reward-err').textContent = t('errQuota');
+      }
+    }
+
+    async function loadRewards() {
+      $('reward-err').textContent = '';
+      if (!currentUser) {
+        loadedRewards = [];
+        renderRewardOptions();
+        return;
+      }
+      $('reward-hint').textContent = t('rewardLoading');
+      try {
+        const res = await auth.getRewards(currentUser.user_id);
+        if (!res.ok) {
+          loadedRewards = [];
+          renderRewardOptions();
+          $('reward-err').textContent =
+            res.status === 403 ? t('rewardErrLoad403') : t('rewardErrLoad')(res.status);
+          return;
+        }
+        loadedRewards = (res.body && Array.isArray(res.body.data)) ? res.body.data : [];
+        renderRewardOptions();
+      } catch (e) {
+        if (e instanceof auth.AuthLost) {
+          currentUser = null;
+          renderAuthState();
+          return;
+        }
+        loadedRewards = [];
+        renderRewardOptions();
+        $('reward-err').textContent = t('rewardErrLoad')(e.message || 'net');
+      }
+    }
+
+    function renderAuthState() {
+      const connected = Boolean(currentUser);
+      $('twitch-disconnected').hidden = connected;
+      $('twitch-connected').hidden = !connected;
+      if (connected) {
+        $('twitch-user').textContent = '@' + (currentUser.login || currentUser.user_id);
+        const scopes = Array.isArray(currentUser.scopes) ? currentUser.scopes : [];
+        $('scope-warn').hidden = scopes.includes('channel:manage:redemptions');
+        $('auth-box').hidden = true;
+      } else {
+        $('scope-warn').hidden = true;
+      }
+      renderRewardOptions();
+    }
+
+    async function checkAuthSession() {
+      $('auth-err').textContent = '';
+      if (!auth.hasToken()) {
+        currentUser = null;
+        loadedRewards = [];
+        renderAuthState();
+        return;
+      }
+      try {
+        currentUser = await auth.validate();
+        renderAuthState();
+        await loadRewards();
+      } catch (e) {
+        currentUser = null;
+        loadedRewards = [];
+        renderAuthState();
+        if (!(e instanceof auth.AuthLost)) {
+          $('auth-err').textContent = t('authErrPrefix') + (e.message || e);
+        }
+      }
+    }
+
+    async function beginConnectFlow() {
+      if (authAbort) authAbort.abort();
+      const ctrl = new AbortController();
+      authAbort = ctrl;
+      $('auth-err').textContent = '';
+      $('twitch-disconnected').hidden = false;
+      $('twitch-connected').hidden = true;
+      $('btn-connect').disabled = true;
+
+      try {
+        const res = await auth.startDeviceFlow((info) => {
+          if (!info) {
+            $('auth-box').hidden = true;
+            return;
+          }
+          $('auth-box').hidden = false;
+          $('auth-code').textContent = info.code;
+          lastAuthUrl = info.url || 'https://www.twitch.tv/activate';
+          $('auth-link').href = lastAuthUrl;
+          $('auth-link').textContent = lastAuthUrl.replace(/^https?:\/\/(www\.)?/, '').split('?')[0];
+          try {
+            $('auth-qr').innerHTML = qrcode.toSvg(lastAuthUrl, 152);
+          } catch {
+            $('auth-qr').textContent = '';
+          }
+        }, ctrl.signal);
+
+        if (res && res.ok) {
+          await checkAuthSession();
+        }
+      } catch (e) {
+        if (ctrl.signal.aborted) return;
+        $('auth-box').hidden = true;
+        if (e.code === 'expired') $('auth-err').textContent = t('authExpired');
+        else if (e.code === 'denied') $('auth-err').textContent = t('authDenied');
+        else $('auth-err').textContent = t('authErrPrefix') + (e.message || e);
+      } finally {
+        if (authAbort === ctrl) authAbort = null;
+        $('btn-connect').disabled = false;
+      }
+    }
+
+    $('btn-connect').onclick = beginConnectFlow;
+    $('btn-reconnect').onclick = beginConnectFlow;
+    $('btn-scope-reconnect').onclick = beginConnectFlow;
+    $('btn-auth-cancel').onclick = () => {
+      if (authAbort) authAbort.abort();
+      $('auth-box').hidden = true;
+      $('btn-connect').disabled = false;
+      renderAuthState();
+    };
+    $('btn-copy-code').onclick = () => copyText($('auth-code').textContent, $('btn-copy-code'));
+    $('btn-copy-link').onclick = () => copyText(lastAuthUrl, $('btn-copy-link'));
+
+    $('btn-logout').onclick = async () => {
+      if (!confirm(t('confirmLogout'))) return;
+      if (authAbort) authAbort.abort();
+      await auth.logout();
+      currentUser = null;
+      loadedRewards = [];
+      $('auth-err').textContent = '';
+      renderAuthState();
+    };
+
+    $('btn-refresh-rewards').onclick = loadRewards;
+
+    $('ed-reward-select').onchange = () => {
+      const val = $('ed-reward-select').value;
+      $('reward-err').textContent = '';
+      if (val === '__manual__') {
+        $('ed-reward-title-wrap').hidden = false;
+        draft.rewardId = '';
+        return;
+      }
+      const rw = loadedRewards.find((r) => r.id === val);
+      if (rw) {
+        persistRewardSelection(rw.id, rw.title, t('rewardSaved'));
+      }
+    };
+
+    $('btn-create-reward').onclick = async () => {
+      $('reward-err').textContent = '';
+      $('reward-msg').textContent = '';
+      if (!currentUser) {
+        $('reward-err').textContent = t('rewardErrConnectFirst');
+        return;
+      }
+      const title = $('new-reward-title').value.trim();
+      const cost = parseInt($('new-reward-cost').value, 10);
+      const limit = Math.max(0, parseInt($('new-reward-limit').value, 10) || 0);
+      const skipQueue = $('new-reward-skip').checked;
+
+      if (!title || title.length > 45) {
+        $('reward-err').textContent = t('rewardErrTitle');
+        return;
+      }
+      if (!Number.isFinite(cost) || cost < 1) {
+        $('reward-err').textContent = t('rewardErrCost');
+        return;
+      }
+
+      const payload = {
+        title,
+        cost,
+        should_redemptions_skip_request_queue: skipQueue,
+      };
+      if (limit > 0) {
+        payload.is_max_per_user_per_stream_enabled = true;
+        payload.max_per_user_per_stream = limit;
+      }
+
+      $('btn-create-reward').disabled = true;
+      try {
+        const res = await auth.createReward(currentUser.user_id, payload);
+        if (!res.ok) {
+          if (res.status === 403) $('reward-err').textContent = t('rewardErr403');
+          else if (res.status === 400) $('reward-err').textContent = t('rewardErr400');
+          else $('reward-err').textContent = `${res.status}: ${(res.body && res.body.message) || ''}`;
+          return;
+        }
+        const created = res.body && res.body.data && res.body.data[0];
+        await loadRewards();
+        if (created) {
+          persistRewardSelection(created.id, created.title, t('rewardCreated')(created.title));
+          $('create-reward-box').open = false;
+        }
+      } catch (e) {
+        if (e instanceof auth.AuthLost) {
+          currentUser = null;
+          renderAuthState();
+        } else {
+          $('reward-err').textContent = e.message || String(e);
+        }
+      } finally {
+        $('btn-create-reward').disabled = false;
+      }
+    };
 
     function loadEditor() {
       draft = store.settings();
@@ -415,11 +954,19 @@
       syncSelect($('preset-sound-stamp'), draft.soundStamp, cfg.sounds.stamp || 'preset:stamp');
       syncSelect($('preset-sound-complete'), draft.soundComplete, cfg.sounds.complete || 'preset:fanfare');
 
+      $('ed-chat-enabled').checked = draft.chatEnabled !== undefined ? !!draft.chatEnabled : (cfg.chat.enabled !== false);
+      $('ed-chat-command').value = draft.chatCommand !== undefined ? draft.chatCommand : cfg.chat.command;
+      $('ed-chat-cooldown').value = draft.chatCooldown !== undefined ? draft.chatCooldown : cfg.chat.cooldownSec;
       $('ed-notify-stamp').checked = draft.notifyStamp !== undefined ? draft.notifyStamp : true;
       $('ed-on-stamp').value = draft.onStamp !== undefined ? draft.onStamp : cfg.chat.onStamp;
       $('ed-notify-complete').checked = draft.notifyComplete !== undefined ? draft.notifyComplete : true;
       $('ed-on-complete').value = draft.onComplete !== undefined ? draft.onComplete : cfg.chat.onComplete;
       $('ed-on-command').value = draft.onCommand !== undefined ? draft.onCommand : cfg.chat.onCommand;
+      $('ed-on-command-empty').value = draft.onCommandEmpty !== undefined ? draft.onCommandEmpty : cfg.chat.onCommandEmpty;
+
+      $('ed-client-id').value = draft.clientId || '';
+      updateCmdLabel();
+      renderRewardOptions();
     }
 
     function readImage(file, opts, onOk, onErr) {
@@ -462,6 +1009,7 @@
       reader.readAsDataURL(file);
     }
 
+    $('ed-chat-command').oninput = updateCmdLabel;
     $('reset-color').onclick = () => { $('ed-color').value = cfg.texts.color || '#594a9c'; };
 
     $('preset-card').onchange = () => {
@@ -556,19 +1104,50 @@
       sound.play(draft.soundComplete || cfg.sounds.complete, parseFloat($('ed-volume').value), 'fanfare');
     };
 
-    $('save-settings').onclick = () => {
+    $('save-settings').onclick = async () => {
+      const prevClientId = auth.getClientId();
+      const nextCustomClientId = $('ed-client-id').value.trim();
+
+      if ($('ed-reward-select').value === '__manual__') {
+        draft.rewardId = '';
+        draft.rewardTitle = $('ed-reward-title').value.trim();
+      } else {
+        const rw = loadedRewards.find((r) => r.id === $('ed-reward-select').value);
+        if (rw) {
+          draft.rewardId = rw.id;
+          draft.rewardTitle = rw.title;
+        }
+      }
+
       draft.title = $('ed-title').value;
       draft.footer = $('ed-footer').value;
       draft.fontFamily = $('ed-font').value;
       draft.textColor = $('ed-color').value;
       draft.soundVolume = parseFloat($('ed-volume').value);
+      draft.chatEnabled = $('ed-chat-enabled').checked;
+      draft.chatCommand = $('ed-chat-command').value.trim();
+      draft.chatCooldown = Math.max(0, parseInt($('ed-chat-cooldown').value, 10) || 0);
       draft.notifyStamp = $('ed-notify-stamp').checked;
       draft.onStamp = $('ed-on-stamp').value;
       draft.notifyComplete = $('ed-notify-complete').checked;
       draft.onComplete = $('ed-on-complete').value;
       draft.onCommand = $('ed-on-command').value;
+      draft.onCommandEmpty = $('ed-on-command-empty').value;
+
+      if (nextCustomClientId) draft.clientId = nextCustomClientId;
+      else delete draft.clientId;
+
       try {
         store.saveSettings(draft);
+        const nextClientId = auth.getClientId();
+        if (nextClientId !== prevClientId) {
+          await auth.logout();
+          currentUser = null;
+          loadedRewards = [];
+          renderAuthState();
+        } else {
+          renderRewardOptions();
+        }
         $('save-ok').textContent = t('savedOk');
         setTimeout(() => ($('save-ok').textContent = ''), 2500);
       } catch {
@@ -576,10 +1155,17 @@
       }
     };
 
-    $('reset-all').onclick = () => {
+    $('reset-all').onclick = async () => {
       if (!confirm(t('confirmReset'))) return;
+      const prevClientId = auth.getClientId();
       store.saveSettings({});
       loadEditor();
+      if (auth.getClientId() !== prevClientId) {
+        await auth.logout();
+        currentUser = null;
+        loadedRewards = [];
+        renderAuthState();
+      }
     };
 
     function renderStatus() {
@@ -678,10 +1264,13 @@
     window.addEventListener('storage', (e) => {
       if (e.key === store.USERS) renderUsers();
       if (e.key === store.STATUS) renderStatus();
+      if (e.key === auth.KEY) checkAuthSession();
     });
+
     loadEditor();
     applyLang();
     renderUsers();
+    checkAuthSession();
   </script>
 </body>
 </html>

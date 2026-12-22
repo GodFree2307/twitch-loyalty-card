@@ -2,10 +2,31 @@
 
 [🇷🇺 Русская версия (README.md)](README.md)
 
-A standalone, zero-dependency browser overlay for Twitch & OBS built with pure HTML/CSS/JS — **no backend, no build step, and no local server required** when hosted via **GitHub Pages** (or run locally with one click).
+A standalone browser overlay for Twitch & OBS built with pure HTML/CSS/JS — **no backend, no build step, no Git, and no Twitch Developer Console registration required**.
+
+## 1-Minute Setup (Zero Git, Zero Downloads)
+
+Open the setup page: **[godfree2307.github.io/twitch-loyalty-card](https://godfree2307.github.io/twitch-loyalty-card/)**
+
+1. **Add the overlay to OBS** (*Sources → + → Browser*):
+   - URL: `https://godfree2307.github.io/twitch-loyalty-card/overlay.html`
+   - Size: `1920 × 1080`
+2. **Add the control dock to OBS** (*Docks → Custom Browser Docks*):
+   - URL: `https://godfree2307.github.io/twitch-loyalty-card/admin.html`
+3. **Connect Twitch & pick a reward inside the dock**:
+   - Click **Connect Twitch** — scan the QR code on your phone or enter the code at `twitch.tv/activate` (activation codes never show up on your live stream).
+   - Pick an existing Channel Points reward from the dropdown or create a new one in 1 click.
+   - Use **Stamp** in the Test Stamp section to preview the animation.
+
+> **Privacy note:** Your Twitch token, viewer counters, custom images, and sounds are stored **strictly locally inside your OBS** (`localStorage`). Nothing is ever sent to GitHub or any backend server.
+>
+> **Demo mode (no Twitch required):** open `overlay.html?demo=1` — click or press Space to test stamps.
+
+---
 
 ## Features
 - **Channel Points Check-ins** via Twitch EventSub WebSocket with smooth card entrance, stamp impact, shake, and confetti animations.
+- **QR login inside `admin.html`**: 1-click reconnect & sign out, reward binding by ID, and built-in Twitch reward creator.
 - **5 Loyalty Tiers** based on total completed cards:
   - `1` — Normal
   - `2–4` — Bronze (metallic sheen)
@@ -13,63 +34,35 @@ A standalone, zero-dependency browser overlay for Twitch & OBS built with pure H
   - `10–14` — Gold (metallic sheen)
   - `15+` — Diamond (iridescent flowing gradient & glow)
   - Starting from tier 2, the previous tier's card peeks out stacked behind the current one.
-- **Built-in Visual Editor in `admin.html`** (**RU / EN** language toggle):
+- **Built-in Visual Editor in `admin.html`** (**RU / EN**):
   - **5 card themes** (Pastel, Water, Fire, Space, Forest) + custom background upload.
   - **5 stamp presets** (Star, Paw, Moon, Heart, Cross X) + custom stamp & corner badge upload.
   - **Font picker** (6 clean sans-serif fonts) and **text color picker**.
   - **Sound editor**: built-in WebAudio presets for stamping (*Stamp, Paw tap, Ding*) and completion (*Fanfare, Firework, Cannon shot*), volume slider, preview button, and custom MP3/OGG/WAV upload.
-- **Twitch Chat Integration**: customizable chat messages on redemption and card completion (individually toggleable) + `!card` command with per-user cooldown.
+- **Twitch Chat Integration**: toggle chat on/off, customize the command (default `!card`), cooldown, and reply templates.
 
 ---
 
-## One-Time Twitch App Setup
+## Advanced: Self-Hosting or Custom Client ID (Optional)
 
-1. Go to [dev.twitch.tv/console](https://dev.twitch.tv/console) and click **Register Your Application**:
-   - **Name:** anything (e.g. `My Loyalty Card`)
-   - **OAuth Redirect URLs:** `http://localhost`
-   - **Category:** Application Integration (or Broadcaster Suite)
-   - **Client Type:** `Public`
-2. Click **Manage** and copy your **Client ID**.
+A shared public `Client ID` is already built in — regular users don't need to configure anything.
 
----
+### Use Your Own Client ID
+1. Register an app at [dev.twitch.tv/console](https://dev.twitch.tv/console) (**OAuth Redirect URL:** `http://localhost`, **Client Type:** `Public`) and copy the **Client ID**.
+2. In `admin.html`, expand **Advanced settings (custom Client ID)**, paste it, and click **Save settings**.
 
-## Option 1: Host on GitHub Pages (Recommended — Zero Local Server)
+### Fork on GitHub Pages
+1. Click **Fork**, optionally edit `config.js`, then enable **Settings → Pages** (`main`, `/ (root)`).
+2. Point OBS to your own Pages URLs: `.../overlay.html` and `.../admin.html`.
 
-The easiest way to use this overlay: no downloads, no scripts to run before streaming.
-
-1. Click **Fork** in the top-right corner of this repository to create your own copy.
-2. In your forked repo, open `config.js`, click the pencil icon (✏️ **Edit**), and set:
-   - `clientId` — your Twitch Client ID;
-   - `rewardTitle` — the exact title of your Channel Points reward.
-   Click **Commit changes**.
-3. Go to **Settings → Pages**:
-   - Under **Branch**, select `main` and `/ (root)`, then click **Save**.
-   - Wait 1–2 minutes for your live URL to appear: `https://<your-username>.github.io/<repo-name>/`.
-4. **Add to OBS:**
-   - **Browser Source:** `https://<your-username>.github.io/<repo-name>/index.html` (`1920 × 1080`).
-   - **Custom Browser Dock** (*Docks → Custom Browser Docks*): `https://<your-username>.github.io/<repo-name>/admin.html` *(switch to **EN** in the top-right corner)*.
-5. On first launch, an activation code will appear on screen — go to `twitch.tv/activate` and enter it **before going live**.
-
-> **Privacy note:** Your Twitch tokens, viewer counters, custom images, and sounds are stored **strictly locally inside your OBS** (`localStorage`). Nothing is ever sent to GitHub.
->
-> **Demo mode (no Twitch required):** append `?demo=1` to the overlay URL (`.../index.html?demo=1`) — click or press Space to test stamps.
-
----
-
-## Option 2: Local Setup (Windows / macOS / Linux)
-
-If you prefer running files locally from your PC:
-
-1. Download the repository (**Code → Download ZIP**), extract it, and set `clientId` and `rewardTitle` in `config.js`.
-2. Start a local HTTP server inside the project folder:
-   - **Windows (no Python needed):** double-click **`start.bat`** (uses built-in PowerShell). Keep the console window open while streaming.
-   - **macOS / Linux (or Python users):** run in terminal:
-     ```bash
-     python3 -m http.server 8090
-     ```
+### Run Locally
+1. Download the repo (**Code → Download ZIP**) and extract it.
+2. Start a local HTTP server in the project folder:
+   - **Windows (no Python needed):** double-click **`start.bat`** (PowerShell). Keep the console window open while streaming.
+   - **macOS / Linux (or Python):** `python3 -m http.server 8090`
 3. Add to OBS:
-   - **Browser Source:** `http://localhost:8090/index.html` (`1920 × 1080`).
+   - **Browser Source:** `http://localhost:8090/overlay.html` (`1920 × 1080`).
    - **Custom Browser Dock:** `http://localhost:8090/admin.html`.
-   - **Demo mode:** `http://localhost:8090/index.html?demo=1`.
+   - **Demo mode:** `http://localhost:8090/overlay.html?demo=1`.
 
-> **Important:** Always open both `index.html` and `admin.html` from the **same origin** (both via GitHub Pages or both via `localhost:8090`) and **inside OBS**, otherwise they won't sync via `localStorage`.
+> **Important:** Always open both `overlay.html` and `admin.html` from the **same origin** and **inside OBS**, otherwise they won't sync via `localStorage`.

@@ -2,52 +2,993 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>Loyalty Card Overlay</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twitch Loyalty Card — Установка за 1 минуту</title>
+  <script>
+    if (new URLSearchParams(location.search).has('demo')) {
+      location.replace('overlay.html' + location.search);
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Nunito:wght@500;700&display=swap');
+
+    :root {
+      --bg: #120f24;
+      --bg-card: rgba(34, 29, 61, 0.86);
+      --border: rgba(178, 141, 255, 0.22);
+      --text: #f3efff;
+      --muted: #b3a7d8;
+      --accent: #9147ff;
+      --accent-2: #ff7ab8;
+      --ok: #3ddc97;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(900px 480px at 15% -5%, rgba(145, 71, 255, 0.28), transparent 65%),
+        radial-gradient(760px 420px at 90% 10%, rgba(255, 122, 184, 0.18), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.55 "Nunito", "Segoe UI", system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    a { color: #c7a9ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: 800 17px/1 "Montserrat", system-ui, sans-serif;
+      color: #fff;
+      letter-spacing: .01em;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 18px rgba(145, 71, 255, 0.4);
+    }
+    .brand-icon svg { width: 20px; height: 20px; fill: #fff; }
+    .lang-switch { display: flex; gap: 4px; }
+    .lang-switch button {
+      border: 1px solid var(--border);
+      background: rgba(38, 34, 67, 0.8);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font: 700 12px/1 "Montserrat", system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .lang-switch button.active {
+      background: var(--accent);
+      border-color: #b28dff;
+      color: #fff;
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 36px;
+      align-items: center;
+      margin-bottom: 52px;
+    }
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; gap: 28px; }
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(145, 71, 255, 0.16);
+      border: 1px solid rgba(178, 141, 255, 0.3);
+      color: #e4d8ff;
+    }
+    h1 {
+      font: 800 clamp(28px, 4.2vw, 44px)/1.12 "Montserrat", system-ui, sans-serif;
+      margin: 0 0 14px;
+      letter-spacing: -0.02em;
+    }
+    .gradient-text {
+      background: linear-gradient(120deg, #c9a7ff, #ff9cd2, #9fe7ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 17px;
+      color: var(--muted);
+      margin: 0 0 24px;
+      max-width: 500px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font: 700 14px/1 "Montserrat", system-ui, sans-serif;
+      cursor: pointer;
+      transition: transform .12s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c4dff, #a855f7);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(145, 71, 255, 0.36);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 10px 28px rgba(145, 71, 255, 0.5);
+      text-decoration: none;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+    }
+    .btn-copied {
+      background: #1d6b4c !important;
+      border-color: #3ddc97 !important;
+      color: #eafff5 !important;
+    }
+
+    /* Interactive Card Preview */
+    .preview-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      padding: 18px 14px 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    #p-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.6;
+      font-size: clamp(9.5px, 2.5vw, 14.5px);
+      font-family: "Montserrat", "Segoe UI", system-ui, sans-serif;
+    }
+    #p-prev {
+      position: absolute;
+      inset: -.26em;
+      border-radius: 1.62em;
+      padding: .26em;
+      transform: rotate(-3.5deg) translate(-2.2%, 3.2%);
+      box-shadow: 0 .45em 1.2em rgba(0, 0, 0, .35);
+      filter: brightness(.95);
+      overflow: hidden;
+      z-index: 0;
+    }
+    #p-prev .prev-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 1.36em;
+      border: .24em solid #fff;
+      background: linear-gradient(135deg, #d8ecff 0%, #f3e4ff 55%, #ffe6f2 100%);
+      position: relative;
+      z-index: 2;
+    }
+    #p-rim {
+      position: absolute;
+      inset: -.3em;
+      border-radius: 1.66em;
+      overflow: hidden;
+      z-index: 1;
+      box-shadow: 0 .6em 1.8em rgba(0, 0, 0, .42);
+    }
+    #p-rim::after, #p-prev::after {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(115deg, transparent 36%, rgba(255,255,255,0) 42%, rgba(255,255,255,.82) 50%, rgba(255,255,255,0) 58%, transparent 64%);
+      transform: translateX(-120%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .tier-normal { background: linear-gradient(135deg, #d4c4ff 0%, #f0d6ff 50%, #bde3ff 100%); }
+    .tier-normal::after { display: none; }
+    .tier-bronze {
+      background: linear-gradient(135deg, #6e3a1e 0%, #b86f42 18%, #f2be91 34%, #8c4c27 52%, #e09a68 72%, #ffd7b3 86%, #7a4222 100%);
+      box-shadow: 0 0 .55em rgba(214,140,88,.45), 0 .55em 1.6em rgba(0,0,0,.35) !important;
+    }
+    .tier-bronze::after { animation: metal-shine 3.6s ease-in-out infinite; }
+    .tier-silver {
+      background: linear-gradient(135deg, #788699 0%, #c6d1e0 18%, #fff 34%, #8e9db2 52%, #dce5f2 72%, #fff 86%, #7e8da1 100%);
+      box-shadow: 0 0 .65em rgba(215,228,245,.65), 0 .55em 1.6em rgba(0,0,0,.35) !important;
+    }
+    .tier-silver::after { animation: metal-shine 3.1s ease-in-out infinite; }
+    .tier-gold {
+      background: linear-gradient(135deg, #9c6a08 0%, #e5ad24 18%, #fff7bd 34%, #c48810 52%, #ffd95c 72%, #fff9cf 86%, #a8740a 100%);
+      box-shadow: 0 0 .95em rgba(255,212,74,.75), 0 .55em 1.6em rgba(0,0,0,.38) !important;
+    }
+    .tier-gold::after { animation: metal-shine 2.7s ease-in-out infinite; }
+    .tier-diamond {
+      background: linear-gradient(125deg, #7af0ff, #d4a6ff, #ff9ed2, #fff6b0, #9effdc, #87d7ff, #e6a8ff, #7af0ff);
+      background-size: 320% 320%;
+      animation: diamond-flow 3.8s linear infinite, diamond-aura 2.6s ease-in-out infinite alternate;
+    }
+    .tier-diamond::after {
+      background: linear-gradient(115deg, transparent 30%, rgba(160,245,255,.45) 42%, rgba(255,255,255,.95) 50%, rgba(245,175,255,.55) 58%, transparent 70%) !important;
+      animation: metal-shine 2.1s ease-in-out infinite;
+    }
+    @keyframes metal-shine {
+      0% { transform: translateX(-125%); }
+      45% { transform: translateX(125%); }
+      100% { transform: translateX(125%); }
+    }
+    @keyframes diamond-flow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes diamond-aura {
+      from { box-shadow: 0 0 16px rgba(130,242,255,.8), 0 0 32px rgba(212,166,255,.5); }
+      to { box-shadow: 0 0 22px rgba(255,158,210,.85), 0 0 38px rgba(142,242,255,.65); }
+    }
+    #p-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 1.38em;
+      border: .24em solid #fff;
+      overflow: hidden;
+      z-index: 2;
+      background: linear-gradient(135deg, #d8ecff 0%, #f3e4ff 55%, #ffe6f2 100%);
+    }
+    #p-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .p-text {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+      text-align: center;
+      color: #594a9c;
+      text-shadow: 0 0 .25em #fff, 0 0 .45em rgba(255,255,255,.92);
+    }
+    #p-title { left: 50%; top: 12%; font-size: 2.0em; font-weight: 700; letter-spacing: .04em; border-bottom: .08em solid rgba(199,184,255,.85); padding-bottom: .1em; }
+    #p-owner { left: 50%; top: 28%; font-size: 1.05em; }
+    #p-footer { left: 50%; top: 92%; font-size: .88em; font-style: italic; }
+    #p-badge {
+      position: absolute;
+      top: -.95em;
+      left: -.55em;
+      width: 3.5em;
+      height: 3.5em;
+      border-radius: 50%;
+      background: #c7b8ff;
+      border: .22em solid #fff;
+      color: #5b46b8;
+      display: grid;
+      place-items: center;
+      transform: rotate(-10deg);
+      box-shadow: 0 .25em .6em rgba(40,35,90,.28);
+      z-index: 4;
+    }
+    #p-badge svg { width: 58%; height: 58%; }
+    .p-slot {
+      position: absolute;
+      width: 13%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+    }
+    .p-slot::before {
+      content: "";
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      background: rgba(255,255,255,.62);
+      border: .12em dashed rgba(130,115,200,.45);
+    }
+    .p-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    #p-banner {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(-4deg);
+      padding: .36em .9em;
+      border-radius: .6em;
+      border: .15em solid #fff;
+      background: linear-gradient(135deg, #ff85b3, #b894ff);
+      color: #fff;
+      font-size: 1.9em;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 .3em 1em rgba(40,35,90,.4);
+      z-index: 5;
+    }
+    #p-confetti {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #p-confetti i { position: absolute; width: 9px; height: 14px; border-radius: 2px; }
+
+    .preview-controls {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: rgba(34, 29, 61, 0.9);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: rgba(145, 71, 255, 0.3);
+      border-color: #b28dff;
+      color: #fff;
+    }
+    .demo-meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .toggle-sound {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    /* Setup Section */
+    .section-title {
+      font: 800 26px/1.2 "Montserrat", system-ui, sans-serif;
+      margin: 0 0 8px;
+    }
+    .section-sub {
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .step {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #b28dff);
+      color: #fff;
+      font: 800 15px/1 "Montserrat", system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .step h3 {
+      margin: 0;
+      font: 700 16px/1.25 "Montserrat", system-ui, sans-serif;
+    }
+    .step p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .obs-path {
+      font-size: 12px;
+      color: #d6c8ff;
+      background: rgba(145, 71, 255, 0.14);
+      border: 1px solid rgba(178, 141, 255, 0.25);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    .url-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .url-input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid #453f6b;
+      background: #15112a;
+      color: #e9e2ff;
+      font: 12.5px/1.3 ui-monospace, "Cascadia Code", monospace;
+    }
+    .step-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 14px;
+      display: grid;
+      gap: 6px;
+    }
+
+    /* Info Strip */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 34px;
+    }
+    .info-card {
+      background: rgba(25, 21, 46, 0.72);
+      border: 1px solid rgba(178, 141, 255, 0.14);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .info-card h4 {
+      margin: 0 0 6px;
+      font: 700 14px/1.3 "Montserrat", system-ui, sans-serif;
+      color: #e2d4ff;
+    }
+    .info-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid rgba(178, 141, 255, 0.14);
+      padding-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    [hidden] { display: none !important; }
+  </style>
 </head>
 <body>
-  <div id="stage">
-    <div id="card-wrap" hidden>
-      <!-- Прошлая карточка (выглядывает сзади со 2-го уровня) -->
-      <div id="card-prev" hidden>
-        <div class="prev-inner"></div>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4.3 3H21v11.7l-4.7 4.7h-3.9l-2.5 2.4H7v-2.4H3V6.2L4.3 3zM5 17.4h4v2.4h.1l2.4-2.4h4.2l3.3-3.3V5H5v12.4zM15 8h2v4.7h-2V8zm-4.7 0h2v4.7h-2V8z"/></svg>
+        </div>
+        <span>Twitch Loyalty Card</span>
+      </div>
+      <div class="lang-switch">
+        <button type="button" id="lang-ru">RU</button>
+        <button type="button" id="lang-en">EN</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="pill-row">
+          <span class="pill" data-i18n="pillNoGit">Без Git и форков</span>
+          <span class="pill" data-i18n="pillQr">QR-вход за 5 секунд</span>
+          <span class="pill" data-i18n="pillLocal">Данные только в OBS</span>
+        </div>
+        <h1>
+          <span data-i18n="heroTitle1">Карта лояльности для</span>
+          <span class="gradient-text">Twitch &amp; OBS</span>
+        </h1>
+        <p class="lead" data-i18n="heroLead">
+          Зрители копят отметки за баллы канала, открывают бронзовые, серебряные, золотые и алмазные карточки. Подключение за 1 минуту — просто скопируй две ссылки в OBS.
+        </p>
+        <div class="hero-actions">
+          <a href="#setup" class="btn btn-primary" data-i18n="ctaSetup">Начать установку</a>
+          <a href="overlay.html?demo=1" target="_blank" rel="noopener" class="btn btn-ghost" data-i18n="ctaDemo">Полноэкранное демо</a>
+        </div>
       </div>
 
-      <!-- Металлическая / алмазная каёмка текущей карточки -->
-      <div id="card-rim"></div>
+      <div class="preview-panel">
+        <div class="preview-stage" id="p-stage" title="Click to stamp">
+          <div id="p-wrap">
+            <div id="p-prev" hidden><div class="prev-inner"></div></div>
+            <div id="p-rim" class="tier-normal"></div>
+            <div id="p-card">
+              <img id="p-bg" src="assets/card.svg" alt="">
+              <div id="p-title" class="p-text">Карта Лояльности</div>
+              <div id="p-owner" class="p-text">Demo_Viewer</div>
+              <div id="p-slots"></div>
+              <div id="p-footer" class="p-text">Собери все 10 отметок</div>
+              <div id="p-banner" hidden>Карточка заполнена!</div>
+            </div>
+            <div id="p-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.3 3H21v11.7l-4.7 4.7h-3.9l-2.5 2.4H7v-2.4H3V6.2L4.3 3zM5 17.4h4v2.4h.1l2.4-2.4h4.2l3.3-3.3V5H5v12.4zM15 8h2v4.7h-2V8zm-4.7 0h2v4.7h-2V8z"/></svg>
+            </div>
+          </div>
+          <div id="p-confetti"></div>
+        </div>
 
-      <!-- Основная карточка -->
-      <div id="card">
-        <img id="card-bg" alt="">
-        <div id="title" class="text"></div>
-        <div id="owner" class="text"></div>
-        <div id="slots"></div>
-        <div id="footer" class="text"></div>
-        <div id="banner" hidden></div>
+        <div class="preview-controls">
+          <div class="row" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center;">
+            <button type="button" id="btn-demo-stamp" class="btn btn-primary" data-i18n="btnStamp">Поставить штамп</button>
+            <label class="toggle-sound demo-meta">
+              <input type="checkbox" id="chk-sound">
+              <span data-i18n="lblSound">Звук</span>
+            </label>
+          </div>
+          <div class="chip-row" id="theme-chips"></div>
+          <div class="chip-row" id="tier-chips"></div>
+          <div class="demo-meta" id="demo-counter"></div>
+        </div>
       </div>
+    </section>
 
-      <!-- Декор: значок Twitch слева сверху -->
-      <div id="badge-twitch" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M4.3 3H21v11.7l-4.7 4.7h-3.9l-2.5 2.4H7v-2.4H3V6.2L4.3 3zM5 17.4h4v2.4h.1l2.4-2.4h4.2l3.3-3.3V5H5v12.4zM15 8h2v4.7h-2V8zm-4.7 0h2v4.7h-2V8z"/>
-        </svg>
+    <section id="setup">
+      <h2 class="section-title" data-i18n="setupTitle">Установка за 3 шага</h2>
+      <p class="section-sub" data-i18n="setupSub">Никаких скачиваний, программ на ПК, GitHub-аккаунтов и консоли разработчика Twitch.</p>
+
+      <div class="steps">
+        <article class="step">
+          <div class="step-head">
+            <div class="step-num">1</div>
+            <h3 data-i18n="s1Title">Добавь оверлей в OBS</h3>
+          </div>
+          <p data-i18n="s1Desc">Создай источник браузера, вставь ссылку ниже и задай размер 1920 × 1080.</p>
+          <div class="obs-path" data-i18n="s1Path">Источники → + → Браузер (Browser Source)</div>
+          <div class="url-row">
+            <input id="url-overlay" class="url-input" type="text" readonly>
+            <button type="button" id="copy-overlay" class="btn btn-primary" data-i18n="btnCopyUrl">Скопировать ссылку</button>
+          </div>
+        </article>
+
+        <article class="step">
+          <div class="step-head">
+            <div class="step-num">2</div>
+            <h3 data-i18n="s2Title">Добавь панель управления</h3>
+          </div>
+          <p data-i18n="s2Desc">Эта док-панель открывается прямо внутри OBS — через неё подключается Twitch и настраивается виджет.</p>
+          <div class="obs-path" data-i18n="s2Path">Док-панели → Пользовательские док-панели браузера</div>
+          <div class="url-row">
+            <input id="url-admin" class="url-input" type="text" readonly>
+            <button type="button" id="copy-admin" class="btn btn-primary" data-i18n="btnCopyUrl">Скопировать ссылку</button>
+          </div>
+        </article>
+
+        <article class="step">
+          <div class="step-head">
+            <div class="step-num">3</div>
+            <h3 data-i18n="s3Title">Подключи Twitch и награду</h3>
+          </div>
+          <ol class="step-list">
+            <li data-i18n="s3Li1">В открывшейся док-панели нажми <b>«Подключить Twitch»</b>.</li>
+            <li data-i18n="s3Li2">Отсканируй QR-код с телефона или введи код на <b>twitch.tv/activate</b>.</li>
+            <li data-i18n="s3Li3">Выбери существующую награду за баллы канала или создай новую в 1 клик.</li>
+          </ol>
+          <p style="margin-top:auto" data-i18n="s3Done">Готово! Нажми «Поставить» в разделе тестового штампа, чтобы проверить анимацию в эфире.</p>
+        </article>
       </div>
-    </div>
-    <div id="confetti"></div>
+    </section>
+
+    <section class="info-grid">
+      <div class="info-card">
+        <h4 data-i18n="infoPrivTitle">Приватность и безопасность</h4>
+        <p data-i18n="infoPrivBody">Токен Twitch, счётчики зрителей, картинки и звуки хранятся только локально внутри твоего OBS (localStorage). На серверы ничего не отправляется.</p>
+      </div>
+      <div class="info-card">
+        <h4 data-i18n="infoAuthTitle">Код не появится на стриме</h4>
+        <p data-i18n="infoAuthBody">Авторизация полностью перенесена в док-панель управления — оверлей остаётся прозрачным и чистым, даже если доступ потребуется обновить.</p>
+      </div>
+      <div class="info-card">
+        <h4 data-i18n="infoChatTitle">Чат и гибкая настройка</h4>
+        <p data-i18n="infoChatBody">5 тем, 5 печатей, свои фоны и MP3-звуки, уведомления в чат и настраиваемая команда !card с защитой от спама.</p>
+      </div>
+    </section>
+
+    <footer>
+      <span data-i18n="footerNote">Открытый исходный код — чистый HTML/CSS/JS без бэкенда.</span>
+      <div style="display:flex; gap:14px;">
+        <a href="admin.html" data-i18n="linkAdmin">Открыть панель управления</a>
+        <a href="https://github.com/GodFree2307/twitch-loyalty-card" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </footer>
   </div>
 
-  <div id="auth" class="panel" hidden>
-    <div>Открой <b id="auth-url">twitch.tv/activate</b> и введи код:</div>
-    <div id="auth-code"></div>
-    <div class="hint">Делай это до начала стрима — панель видна в эфире.</div>
-  </div>
-  <div id="fatal" class="panel" hidden></div>
-
-  <script src="config.js"></script>
-  <script src="js/store.js"></script>
   <script src="js/sound.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/eventsub.js"></script>
-  <script src="js/overlay.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const I18N = {
+      ru: {
+        pageTitle: 'Twitch Loyalty Card — Установка за 1 минуту',
+        pillNoGit: 'Без Git и форков',
+        pillQr: 'QR-вход за 5 секунд',
+        pillLocal: 'Данные только в OBS',
+        heroTitle1: 'Карта лояльности для',
+        heroLead: 'Зрители копят отметки за баллы канала, открывают бронзовые, серебряные, золотые и алмазные карточки. Подключение за 1 минуту — просто скопируй две ссылки в OBS.',
+        ctaSetup: 'Начать установку',
+        ctaDemo: 'Полноэкранное демо',
+        btnStamp: 'Поставить штамп',
+        lblSound: 'Звук',
+        cardTitle: 'Карта Лояльности',
+        cardFooter: 'Собери все 10 отметок',
+        cardComplete: 'Карточка заполнена!',
+        themes: [
+          ['assets/card.svg', 'Пастель'],
+          ['assets/card-water.svg', 'Вода'],
+          ['assets/card-fire.svg', 'Огонь'],
+          ['assets/card-space.svg', 'Космос'],
+          ['assets/card-forest.svg', 'Лес'],
+        ],
+        tiers: [
+          [1, 'normal', 'Обычная'],
+          [2, 'bronze', 'Бронза'],
+          [5, 'silver', 'Серебро'],
+          [10, 'gold', 'Золото'],
+          [15, 'diamond', 'Алмаз'],
+        ],
+        counter: (stamps, cardNum, tier) => `Штампы: ${stamps}/10 · Карточка #${cardNum} (${tier})`,
+        setupTitle: 'Установка за 3 шага',
+        setupSub: 'Никаких скачиваний, программ на ПК, GitHub-аккаунтов и консоли разработчика Twitch.',
+        s1Title: 'Добавь оверлей в OBS',
+        s1Desc: 'Создай источник браузера, вставь ссылку ниже и задай размер 1920 × 1080.',
+        s1Path: 'Источники → + → Браузер (Browser Source)',
+        s2Title: 'Добавь панель управления',
+        s2Desc: 'Эта док-панель открывается прямо внутри OBS — через неё подключается Twitch и настраивается виджет.',
+        s2Path: 'Док-панели → Пользовательские док-панели браузера',
+        s3Title: 'Подключи Twitch и награду',
+        s3Li1: 'В открывшейся док-панели нажми «Подключить Twitch».',
+        s3Li2: 'Отсканируй QR-код с телефона или введи код на twitch.tv/activate.',
+        s3Li3: 'Выбери существующую награду за баллы канала или создай новую в 1 клик.',
+        s3Done: 'Готово! Нажми «Поставить» в разделе тестового штампа, чтобы проверить анимацию в эфире.',
+        btnCopyUrl: 'Скопировать ссылку',
+        copied: 'Скопировано ✓',
+        infoPrivTitle: 'Приватность и безопасность',
+        infoPrivBody: 'Токен Twitch, счётчики зрителей, картинки и звуки хранятся только локально внутри твоего OBS (localStorage). На серверы ничего не отправляется.',
+        infoAuthTitle: 'Код не появится на стриме',
+        infoAuthBody: 'Авторизация полностью перенесена в док-панель управления — оверлей остаётся прозрачным и чистым, даже если доступ потребуется обновить.',
+        infoChatTitle: 'Чат и гибкая настройка',
+        infoChatBody: '5 тем, 5 печатей, свои фоны и MP3-звуки, уведомления в чат и настраиваемая команда !card с защитой от спама.',
+        footerNote: 'Открытый исходный код — чистый HTML/CSS/JS без бэкенда.',
+        linkAdmin: 'Открыть панель управления',
+      },
+      en: {
+        pageTitle: 'Twitch Loyalty Card — 1-Minute Setup',
+        pillNoGit: 'Zero Git or forks',
+        pillQr: '5-sec QR login',
+        pillLocal: 'Stored locally in OBS',
+        heroTitle1: 'Loyalty Card for',
+        heroLead: 'Viewers collect stamps via Channel Points and unlock Bronze, Silver, Gold, and Diamond cards. Set up in 1 minute — just paste two URLs into OBS.',
+        ctaSetup: 'Start setup',
+        ctaDemo: 'Fullscreen demo',
+        btnStamp: 'Stamp card',
+        lblSound: 'Sound',
+        cardTitle: 'Loyalty Card',
+        cardFooter: 'Collect all 10 stamps',
+        cardComplete: 'Card complete!',
+        themes: [
+          ['assets/card.svg', 'Pastel'],
+          ['assets/card-water.svg', 'Water'],
+          ['assets/card-fire.svg', 'Fire'],
+          ['assets/card-space.svg', 'Space'],
+          ['assets/card-forest.svg', 'Forest'],
+        ],
+        tiers: [
+          [1, 'normal', 'Normal'],
+          [2, 'bronze', 'Bronze'],
+          [5, 'silver', 'Silver'],
+          [10, 'gold', 'Gold'],
+          [15, 'diamond', 'Diamond'],
+        ],
+        counter: (stamps, cardNum, tier) => `Stamps: ${stamps}/10 · Card #${cardNum} (${tier})`,
+        setupTitle: '3-Step Setup',
+        setupSub: 'No downloads, no local scripts, no GitHub account, and no Twitch Developer Console needed.',
+        s1Title: 'Add Overlay to OBS',
+        s1Desc: 'Create a Browser Source, paste the URL below, and set the size to 1920 × 1080.',
+        s1Path: 'Sources → + → Browser',
+        s2Title: 'Add Control Dock',
+        s2Desc: 'This dock runs inside OBS — use it to connect Twitch and customize everything.',
+        s2Path: 'Docks → Custom Browser Docks',
+        s3Title: 'Connect Twitch & Reward',
+        s3Li1: 'In the dock panel, click "Connect Twitch".',
+        s3Li2: 'Scan the QR code on your phone or enter the code at twitch.tv/activate.',
+        s3Li3: 'Pick an existing Channel Points reward or create a new one in 1 click.',
+        s3Done: 'All set! Use "Stamp" in the Test Stamp section to preview the live animation.',
+        btnCopyUrl: 'Copy URL',
+        copied: 'Copied ✓',
+        infoPrivTitle: 'Private by design',
+        infoPrivBody: 'Your Twitch token, viewer counters, images, and sounds stay strictly inside your OBS (localStorage). Nothing is sent to any server.',
+        infoAuthTitle: 'No auth codes on stream',
+        infoAuthBody: 'Login lives inside the control dock, keeping your overlay clean and transparent even if you need to reconnect.',
+        infoChatTitle: 'Chat & customization',
+        infoChatBody: '5 themes, 5 stamps, custom backgrounds & MP3 sounds, chat notifications, and a configurable !card command with cooldown.',
+        footerNote: 'Open source — pure HTML/CSS/JS with no backend.',
+        linkAdmin: 'Open control panel',
+      },
+    };
+
+    const SLOTS = [
+      { x: 14, y: 50 }, { x: 32, y: 50 }, { x: 50, y: 50 }, { x: 68, y: 50 }, { x: 86, y: 50 },
+      { x: 14, y: 74 }, { x: 32, y: 74 }, { x: 50, y: 74 }, { x: 68, y: 74 }, { x: 86, y: 74 },
+    ];
+    const TOTAL = 10;
+
+    const storedLang = localStorage.getItem('lc.lang');
+    let lang = storedLang === 'en' || storedLang === 'ru'
+      ? storedLang
+      : ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
+    const t = (k) => I18N[lang][k];
+
+    let stamps = 3;
+    let cardNum = 1;
+    let themeIdx = 0;
+    let celebrating = false;
+
+    const tiltFor = (i) => ((i * 37) % 31) - 15;
+
+    function getTierIdx(num) {
+      const tiers = t('tiers');
+      let idx = 0;
+      for (let i = 0; i < tiers.length; i++) {
+        if (num >= tiers[i][0]) idx = i;
+      }
+      return idx;
+    }
+
+    function renderPreview(animatedIdx = -1) {
+      const tiers = t('tiers');
+      const tierIdx = getTierIdx(cardNum);
+      const curTier = tiers[tierIdx];
+      const prevTier = tierIdx > 0 ? tiers[tierIdx - 1] : null;
+
+      $('p-rim').className = 'tier-' + curTier[1];
+      if (prevTier) {
+        $('p-prev').hidden = false;
+        $('p-prev').className = 'tier-' + prevTier[1];
+      } else {
+        $('p-prev').hidden = true;
+      }
+      $('p-bg').src = t('themes')[themeIdx][0];
+      $('p-title').textContent = t('cardTitle');
+      $('p-footer').textContent = t('cardFooter');
+      $('p-banner').textContent = t('cardComplete');
+
+      const box = $('p-slots');
+      box.replaceChildren();
+      for (let i = 0; i < TOTAL; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'p-slot';
+        slot.style.left = SLOTS[i].x + '%';
+        slot.style.top = SLOTS[i].y + '%';
+        if (i < stamps) {
+          const img = document.createElement('img');
+          img.src = 'assets/stamp.svg';
+          img.style.transform = `rotate(${tiltFor(i)}deg)`;
+          slot.append(img);
+          if (i === animatedIdx) {
+            img.animate(
+              [
+                { transform: `scale(3) rotate(${tiltFor(i) - 35}deg)`, opacity: 0 },
+                { transform: `scale(1) rotate(${tiltFor(i)}deg)`, opacity: 1 },
+              ],
+              { duration: 260, easing: 'cubic-bezier(.6,0,.9,.4)' }
+            );
+          }
+        }
+        box.append(slot);
+      }
+      $('demo-counter').textContent = t('counter')(stamps, cardNum, curTier[2]);
+
+      document.querySelectorAll('#theme-chips .chip').forEach((c, idx) => c.classList.toggle('active', idx === themeIdx));
+      document.querySelectorAll('#tier-chips .chip').forEach((c, idx) => c.classList.toggle('active', idx === tierIdx));
+    }
+
+    function burstConfetti() {
+      const box = $('p-confetti');
+      const colors = ['#ff6b9d', '#ffd166', '#6bcbff', '#b28dff', '#7ae582', '#ffffff'];
+      for (let i = 0; i < 42; i++) {
+        const p = document.createElement('i');
+        p.style.background = colors[i % colors.length];
+        box.append(p);
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 90 + Math.random() * 190;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 80;
+        const spin = (Math.random() - 0.5) * 1080;
+        p.animate(
+          [
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: `translate(${dx}px,${dy}px) rotate(${spin / 2}deg)`, opacity: 1, offset: 0.4 },
+            { transform: `translate(${dx * 1.15}px,${dy + 260}px) rotate(${spin}deg)`, opacity: 0 },
+          ],
+          { duration: 1500 + Math.random() * 900, easing: 'cubic-bezier(.2,.6,.4,1)' }
+        ).onfinish = () => p.remove();
+      }
+    }
+
+    function stampPreview() {
+      if (celebrating) return;
+      const idx = stamps;
+      stamps = Math.min(stamps + 1, TOTAL);
+      renderPreview(idx);
+
+      $('p-wrap').animate(
+        [
+          { transform: 'translate(0,0) scale(1)' },
+          { transform: 'translate(-4px,5px) scale(.988)' },
+          { transform: 'translate(3px,-3px) scale(1.004)' },
+          { transform: 'translate(0,0)' },
+        ],
+        { duration: 240 }
+      );
+
+      if ($('chk-sound').checked && window.LC && window.LC.sound) {
+        window.LC.sound.play('preset:stamp', 0.45, 'stamp');
+      }
+
+      if (stamps >= TOTAL) {
+        celebrating = true;
+        $('p-banner').hidden = false;
+        $('p-banner').animate(
+          [
+            { transform: 'translate(-50%,-50%) scale(0) rotate(-12deg)' },
+            { transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)' },
+          ],
+          { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }
+        );
+        if ($('chk-sound').checked && window.LC && window.LC.sound) {
+          window.LC.sound.play('preset:fanfare', 0.45, 'fanfare');
+        }
+        burstConfetti();
+        setTimeout(() => {
+          $('p-banner').hidden = true;
+          cardNum = cardNum >= 15 ? 1 : cardNum + 1;
+          stamps = 0;
+          celebrating = false;
+          renderPreview();
+        }, 1450);
+      }
+    }
+
+    function buildChips() {
+      const thBox = $('theme-chips');
+      thBox.replaceChildren(
+        ...t('themes').map(([, label], idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.textContent = label;
+          b.onclick = () => { themeIdx = idx; renderPreview(); };
+          return b;
+        })
+      );
+      const trBox = $('tier-chips');
+      trBox.replaceChildren(
+        ...t('tiers').map(([minCard, , label]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.textContent = `${label} (${minCard})`;
+          b.onclick = () => {
+            cardNum = minCard;
+            $('p-banner').hidden = true;
+            celebrating = false;
+            renderPreview();
+          };
+          return b;
+        })
+      );
+    }
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.title = t('pageTitle');
+      $('lang-ru').classList.toggle('active', lang === 'ru');
+      $('lang-en').classList.toggle('active', lang === 'en');
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const k = el.getAttribute('data-i18n');
+        if (typeof I18N[lang][k] === 'string') el.textContent = I18N[lang][k];
+      });
+      buildChips();
+      renderPreview();
+    }
+
+    async function copyUrl(inputId, btnId) {
+      const input = $(inputId);
+      const btn = $(btnId);
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(input.value);
+          ok = true;
+        }
+      } catch {}
+      if (!ok) {
+        input.focus();
+        input.select();
+        try { ok = document.execCommand('copy'); } catch {}
+      }
+      if (ok) {
+        btn.classList.add('btn-copied');
+        btn.textContent = t('copied');
+        setTimeout(() => {
+          btn.classList.remove('btn-copied');
+          btn.textContent = t('btnCopyUrl');
+        }, 1800);
+      }
+    }
+
+    $('url-overlay').value = new URL('overlay.html', location.href).href;
+    $('url-admin').value = new URL('admin.html', location.href).href;
+
+    $('copy-overlay').onclick = () => copyUrl('url-overlay', 'copy-overlay');
+    $('copy-admin').onclick = () => copyUrl('url-admin', 'copy-admin');
+    $('btn-demo-stamp').onclick = stampPreview;
+    $('p-stage').onclick = stampPreview;
+    $('lang-ru').onclick = () => { lang = 'ru'; localStorage.setItem('lc.lang', 'ru'); applyLang(); };
+    $('lang-en').onclick = () => { lang = 'en'; localStorage.setItem('lc.lang', 'en'); applyLang(); };
+
+    applyLang();
+  </script>
 </body>
 </html>
