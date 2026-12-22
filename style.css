@@ -13,9 +13,18 @@ html, body {
 #stage {
   position: fixed;
   inset: 0;
+  padding: 4vh 4vw;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
 }
+#stage.pos-center        { place-items: center; }
+#stage.pos-bottom-left   { place-items: end start; }
+#stage.pos-bottom-center { place-items: end center; }
+#stage.pos-bottom-right  { place-items: end end; }
+#stage.pos-top-left      { place-items: start start; }
+#stage.pos-top-center    { place-items: start center; }
+#stage.pos-top-right     { place-items: start end; }
 
 #card-wrap {
   --card-w: min(var(--w), 88vw, calc(82vh * var(--aspect)));

@@ -51,7 +51,7 @@
     settings: () => read(SETTINGS, {}),
     saveSettings: (s) => write(SETTINGS, s),
 
-    addStamp(id, name, total) {
+    addStamp(id, name, total, extra) {
       const users = store.users();
       const u = users[id] || { name, stamps: 0, completed: 0 };
       const cardNum = (u.completed | 0) + 1;
@@ -61,6 +61,9 @@
       u.stamps = completed ? 0 : before + 1;
       if (completed) u.completed = (u.completed | 0) + 1;
       u.updatedAt = Date.now();
+      if (extra && typeof extra === 'object') {
+        Object.assign(u, extra);
+      }
       users[id] = u;
       store.saveUsers(users);
       const playId = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
@@ -105,6 +108,38 @@
     SETTINGS,
   };
 
+  function spaceRow(count, y, minX, maxX) {
+    if (count <= 0) return [];
+    if (count === 1) return [{ x: 50, y }];
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      out.push({ x: Number((minX + ((maxX - minX) * i) / (count - 1)).toFixed(2)), y });
+    }
+    return out;
+  }
+
+  function computeSlots(total) {
+    const n = Math.max(1, Math.min(20, parseInt(total, 10) || 10));
+    if (n === 5) return [14, 32, 50, 68, 86].map((x) => ({ x, y: 62 }));
+    if (n === 8) return [...[20, 40, 60, 80].map((x) => ({ x, y: 50 })), ...[20, 40, 60, 80].map((x) => ({ x, y: 74 }))];
+    if (n === 10) return [...[14, 32, 50, 68, 86].map((x) => ({ x, y: 50 })), ...[14, 32, 50, 68, 86].map((x) => ({ x, y: 74 }))];
+    if (n === 12) return [...[12, 27.2, 42.4, 57.6, 72.8, 88].map((x) => ({ x, y: 50 })), ...[12, 27.2, 42.4, 57.6, 72.8, 88].map((x) => ({ x, y: 74 }))];
+    if (n <= 6) return spaceRow(n, 62, 14, 86);
+    const top = Math.ceil(n / 2);
+    const bottom = n - top;
+    return [...spaceRow(top, 50, 12, 88), ...spaceRow(bottom, 74, 12, 88)];
+  }
+
+  function stampSizeFor(total) {
+    const n = Math.max(1, parseInt(total, 10) || 10);
+    if (n <= 5) return 14.5;
+    if (n <= 8) return 13.5;
+    if (n <= 10) return 13;
+    return 11.5;
+  }
+
   window.LC = window.LC || {};
   window.LC.store = store;
+  window.LC.computeSlots = computeSlots;
+  window.LC.stampSizeFor = stampSizeFor;
 })();

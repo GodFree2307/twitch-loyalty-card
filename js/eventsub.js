@@ -48,18 +48,25 @@
   }
 
   async function subscribeAll(sessionId) {
+    let redemptionsUnavailable = false;
     try {
       await subscribeOne(sessionId, TYPE_REDEMPTION, {
         broadcaster_user_id: opts.userId,
       });
     } catch (e) {
       if (e.status === 403) {
-        const err = new Error('Баллы канала недоступны (нужен статус Компаньона/Партнёра Twitch)');
-        err.code = 'channel_points_unavailable';
-        err.status = 403;
-        throw err;
+        if (cfg.chat && cfg.chat.enabled) {
+          redemptionsUnavailable = true;
+          if (opts.onChannelPointsUnavailable) opts.onChannelPointsUnavailable();
+        } else {
+          const err = new Error('Баллы канала недоступны (нужен статус Компаньона/Партнёра Twitch)');
+          err.code = 'channel_points_unavailable';
+          err.status = 403;
+          throw err;
+        }
+      } else {
+        throw e;
       }
-      throw e;
     }
 
     if (cfg.chat && cfg.chat.enabled) {
@@ -71,8 +78,16 @@
       } catch (e) {
         if (window.LC && window.LC.auth && e instanceof window.LC.auth.AuthLost) throw e;
         console.warn('[loyalty-card] не удалось подписаться на чат:', e.message);
+        if (redemptionsUnavailable) {
+          const err = new Error('Баллы канала недоступны (нужен статус Компаньона/Партнёра Twitch)');
+          err.code = 'channel_points_unavailable';
+          err.status = 403;
+          throw err;
+        }
       }
     }
+
+    return { redemptionsUnavailable };
   }
 
   function open(url, handoff) {
@@ -99,6 +114,7 @@
       if (type === 'session_welcome') {
         conn.keepalive = msg.payload.session.keepalive_timeout_seconds || 30;
         arm();
+        let subState = { redemptionsUnavailable: false };
         if (handoff) {
           const old = current;
           current = conn;
@@ -109,7 +125,7 @@
           }
         } else {
           try {
-            await subscribeAll(msg.payload.session.id);
+            subState = await subscribeAll(msg.payload.session.id);
           } catch (e) {
             if (window.LC && window.LC.auth && e instanceof window.LC.auth.AuthLost) {
               ws.close();
@@ -128,7 +144,12 @@
           }
         }
         backoff = 1000;
-        opts.onStatus('ok', 'Подключено к Twitch');
+        opts.onStatus(
+          'ok',
+          subState.redemptionsUnavailable
+            ? 'Подключено (режим чата — без баллов канала)'
+            : 'Подключено к Twitch'
+        );
       } else if (type === 'notification') {
         const subType = msg.metadata.subscription_type;
         if (subType === TYPE_REDEMPTION) opts.onEvent(msg.payload.event);

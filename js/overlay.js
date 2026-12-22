@@ -1,4 +1,4 @@
-// Оверлей: отрисовка карточки, анимации, загрузка медиа из IndexedDB и подписка на LC.controller.
+// Оверлей: отрисовка карточки, анимации, позиция/масштаб/слоты, медиа из IndexedDB и подписка на LC.controller.
 (function () {
   const cfg = window.LC_CONFIG;
   const baseCfg = JSON.parse(JSON.stringify(cfg));
@@ -7,6 +7,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const params = new URLSearchParams(location.search);
 
+  const stage = $('stage');
   const wrap = $('card-wrap');
   const cardRim = $('card-rim');
   const slotsEl = $('slots');
@@ -50,11 +51,21 @@
 
     if (seq !== applySeq) return;
 
+    cfg.totalStamps = Math.max(1, Math.min(20, parseInt(s.totalStamps, 10) || baseCfg.totalStamps));
+    cfg.slots = window.LC.computeSlots ? window.LC.computeSlots(cfg.totalStamps) : baseCfg.slots;
+    cfg.stamp.size = window.LC.stampSizeFor ? window.LC.stampSizeFor(cfg.totalStamps) : baseCfg.stamp.size;
+
+    const scale = Math.min(1.4, Math.max(0.5, Number(s.cardScale) || baseCfg.card.scale || 1));
+    cfg.card.scale = scale;
+    cfg.card.width = Math.round(baseCfg.card.width * scale);
+    cfg.card.position = s.cardPosition || baseCfg.card.position || 'center';
+
     cfg.card.image = cardImg || baseCfg.card.image;
     cfg.card.badgeImage = badgeImg || '';
     cfg.stamp.image = stampImg || baseCfg.stamp.image;
     cfg.texts.title = s.title !== undefined ? s.title : baseCfg.texts.title;
     cfg.texts.footer = s.footer !== undefined ? s.footer : baseCfg.texts.footer;
+    cfg.texts.complete = s.completeText !== undefined ? s.completeText : baseCfg.texts.complete;
     cfg.texts.font = s.fontFamily || baseCfg.texts.font || '"Montserrat", sans-serif';
     cfg.texts.color = s.textColor || baseCfg.texts.color || '#594a9c';
 
@@ -71,6 +82,9 @@
   }
 
   function setupCard() {
+    if (stage) {
+      stage.className = 'pos-' + (cfg.card.position || 'center');
+    }
     wrap.style.setProperty('--w', cfg.card.width + 'px');
     wrap.style.setProperty('--aspect', cfg.card.aspect);
     wrap.style.setProperty('--stamp', cfg.stamp.size + '%');
@@ -173,60 +187,69 @@
 
   async function play(item) {
     if (!obsVisible) return;
+    const fromTop = String(cfg.card.position || '').startsWith('top-');
+    const offY = fromTop ? '-110vh' : '110vh';
+
     render(item);
     wrap.hidden = false;
     await wrap.animate(
       [
-        { transform: 'translateY(110vh) rotate(-14deg)' },
+        { transform: `translateY(${offY}) rotate(${fromTop ? '14deg' : '-14deg'})` },
         { transform: 'translateY(0) rotate(0)' },
       ],
       { duration: 750, easing: 'cubic-bezier(.2,.9,.3,1.1)' }
     ).finished;
-    await sleep(500);
 
-    const i = item.before;
-    const img = stampImg(i);
-    slotsEl.children[i].append(img);
-    await img.animate(
-      [
-        { transform: `scale(3.4) rotate(${tiltFor(i) - 35}deg)`, opacity: 0 },
-        { transform: `scale(1) rotate(${tiltFor(i)}deg)`, opacity: 1 },
-      ],
-      { duration: 280, easing: 'cubic-bezier(.6,0,.9,.4)' }
-    ).finished;
-    sound.play(cfg.sounds.stamp, cfg.sounds.volume, 'stamp');
-    slotsEl.children[i].classList.add('hit');
-    await wrap.animate(
-      [
-        { transform: 'translate(0,0) scale(1)' },
-        { transform: 'translate(-6px,8px) scale(.985)' },
-        { transform: 'translate(5px,-4px) scale(1.005)' },
-        { transform: 'translate(-2px,2px)' },
-        { transform: 'translate(0,0)' },
-      ],
-      { duration: 320 }
-    ).finished;
+    if (!item.previewOnly) {
+      await sleep(500);
 
-    if (item.completed) {
-      await sleep(400);
-      banner.hidden = false;
-      banner.animate(
+      const i = item.before;
+      if (slotsEl.children[i]) {
+        const img = stampImg(i);
+        slotsEl.children[i].append(img);
+        await img.animate(
+          [
+            { transform: `scale(3.4) rotate(${tiltFor(i) - 35}deg)`, opacity: 0 },
+            { transform: `scale(1) rotate(${tiltFor(i)}deg)`, opacity: 1 },
+          ],
+          { duration: 280, easing: 'cubic-bezier(.6,0,.9,.4)' }
+        ).finished;
+        sound.play(cfg.sounds.stamp, cfg.sounds.volume, 'stamp');
+        slotsEl.children[i].classList.add('hit');
+      }
+
+      await wrap.animate(
         [
-          { transform: 'translate(-50%,-50%) scale(0) rotate(-12deg)' },
-          { transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)' },
+          { transform: 'translate(0,0) scale(1)' },
+          { transform: 'translate(-6px,8px) scale(.985)' },
+          { transform: 'translate(5px,-4px) scale(1.005)' },
+          { transform: 'translate(-2px,2px)' },
+          { transform: 'translate(0,0)' },
         ],
-        { duration: 450, easing: 'cubic-bezier(.3,1.6,.5,1)' }
-      );
-      sound.play(cfg.sounds.complete, cfg.sounds.volume, 'fanfare');
-      confetti();
-      await sleep(cfg.timing.completeMs);
+        { duration: 320 }
+      ).finished;
+
+      if (item.completed) {
+        await sleep(400);
+        banner.hidden = false;
+        banner.animate(
+          [
+            { transform: 'translate(-50%,-50%) scale(0) rotate(-12deg)' },
+            { transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)' },
+          ],
+          { duration: 450, easing: 'cubic-bezier(.3,1.6,.5,1)' }
+        );
+        sound.play(cfg.sounds.complete, cfg.sounds.volume, 'fanfare');
+        confetti();
+        await sleep(cfg.timing.completeMs);
+      }
     }
 
     await sleep(cfg.timing.holdMs);
     await wrap.animate(
       [
         { transform: 'translateY(0) rotate(0)' },
-        { transform: 'translateY(110vh) rotate(10deg)' },
+        { transform: `translateY(${offY}) rotate(${fromTop ? '-10deg' : '10deg'})` },
       ],
       { duration: 550, easing: 'cubic-bezier(.6,0,.9,.4)' }
     ).finished;

@@ -34,12 +34,14 @@ Open the setup page: **[godfree2307.github.io/twitch-loyalty-card](https://godfr
   - `10–14` — Gold (metallic sheen)
   - `15+` — Diamond (iridescent flowing gradient & glow)
   - Starting from tier 2, the previous tier's card peeks out stacked behind the current one.
-- **Built-in Visual Editor in `admin.html`** (**RU / EN**):
-  - **5 card themes** (Pastel, Water, Fire, Space, Forest) + custom background upload.
+- **Tabbed Visual Editor & Live Preview in `admin.html`** (**RU / EN**, built for narrow OBS docks):
+  - **Live mini card preview** right inside the editor with tier & banner toggles.
+  - **5 card themes** (Pastel, Water, Fire, Space, Forest) + custom background upload (IndexedDB + auto-compression).
   - **5 stamp presets** (Star, Paw, Moon, Heart, Cross X) + custom stamp & corner badge upload.
-  - **Font picker** (6 clean sans-serif fonts) and **text color picker**.
-  - **Sound editor**: built-in WebAudio presets for stamping (*Stamp, Paw tap, Ding*) and completion (*Fanfare, Firework, Cannon shot*), volume slider, preview button, and custom MP3/OGG/WAV upload.
-- **Twitch Chat Integration**: toggle chat on/off, customize the command (default `!card`), cooldown, and reply templates.
+  - **Font picker** (6 sans-serif fonts), **text color**, **slot count** (`5 / 8 / 10 / 12`), **screen position**, and **scale**.
+  - **Sound editor**: built-in WebAudio presets for stamping (*Stamp, Paw tap, Ding*) and completion (*Fanfare, Firework, Cannon shot*), volume slider, preview button, and custom MP3/OGG/WAV upload (up to 3 MB).
+  - **Viewer tools & full backup**: search by username, `+1` manual stamp grant, card showcase (`👁`), and full `.json` file export/import (viewers, settings, and media).
+- **Twitch Chat Integration**: customizable command (default `!card`) with optional **on-screen card showcase**, stamp/completion alerts, and **non-Affiliate mode** (`!отметка` / chat check-in and mod `!stamp @user`).
 
 ---
 

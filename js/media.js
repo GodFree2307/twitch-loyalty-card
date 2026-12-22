@@ -290,6 +290,46 @@
     return migrated;
   }
 
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('FileReader failed'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function exportAllAsDataUrls() {
+    const out = {};
+    if (!hasIdb()) return out;
+    for (const key of MEDIA_KEYS) {
+      const blob = await get(key);
+      if (blob) {
+        try {
+          out[key] = await blobToDataUrl(blob);
+        } catch (e) {
+          console.warn('[loyalty-card] не удалось экспортировать медиа:', key, e);
+        }
+      }
+    }
+    return out;
+  }
+
+  async function importFromDataUrls(map) {
+    const refs = {};
+    if (!map || typeof map !== 'object' || !hasIdb()) return refs;
+    for (const key of MEDIA_KEYS) {
+      const val = map[key];
+      if (typeof val === 'string' && val.startsWith('data:')) {
+        const blob = dataUrlToBlob(val);
+        if (blob) {
+          refs[key] = await set(key, blob);
+        }
+      }
+    }
+    return refs;
+  }
+
   window.LC = window.LC || {};
   window.LC.media = {
     MEDIA_KEYS,
@@ -305,5 +345,7 @@
     revokeCache,
     compressImage,
     migrateFromSettings,
+    exportAllAsDataUrls,
+    importFromDataUrls,
   };
 })();

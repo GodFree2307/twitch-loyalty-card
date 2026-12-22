@@ -2,68 +2,192 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Loyalty Card — Admin Panel</title>
   <style>
-    body { margin: 0; padding: 12px 12px 24px; background: #1b1830; color: #eee; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; max-width: 760px; box-sizing: border-box; }
+    @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Manrope:wght@400;700&family=Montserrat:ital,wght@0,400;0,700;1,400&family=Nunito:ital,wght@0,400;0,700;1,400&family=Raleway:ital,wght@0,400;0,700;1,400&family=Rubik:ital,wght@0,400;0,700;1,400&display=swap');
+
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 10px 10px 18px; background: #1b1830; color: #eee; font: 13.5px/1.4 "Segoe UI", system-ui, sans-serif; max-width: 760px; overflow-x: hidden; }
     [hidden] { display: none !important; }
-    h2 { font-size: 15px; margin: 20px 0 8px; color: #b28dff; border-bottom: 1px solid #332e55; padding-bottom: 4px; }
-    input, button, textarea, select { font: inherit; border-radius: 6px; border: 1px solid #453f6b; background: #262243; color: #eee; padding: 6px 8px; }
-    input[type="text"], input[type="number"] { width: 100%; box-sizing: border-box; }
-    input[type="file"] { padding: 4px; font-size: 12px; max-width: 230px; }
-    input[type="checkbox"] { width: auto; accent-color: #8a6bff; transform: scale(1.15); }
-    input[type="color"] { width: 44px; height: 34px; padding: 2px; cursor: pointer; }
-    button { cursor: pointer; background: #5b46b8; border-color: #5b46b8; color: #fff; }
+    h2 { font-size: 14px; margin: 14px 0 8px; color: #b28dff; border-bottom: 1px solid #332e55; padding-bottom: 4px; }
+    h2:first-child { margin-top: 6px; }
+    input, button, textarea, select { font: inherit; border-radius: 6px; border: 1px solid #453f6b; background: #262243; color: #eee; padding: 6px 8px; max-width: 100%; }
+    input[type="text"], input[type="number"], input[type="search"] { width: 100%; }
+    input[type="file"] { padding: 4px; font-size: 12px; width: 100%; max-width: 240px; }
+    input[type="checkbox"] { width: auto; accent-color: #8a6bff; transform: scale(1.12); flex-shrink: 0; }
+    input[type="color"] { width: 42px; height: 32px; padding: 2px; cursor: pointer; }
+    button { cursor: pointer; background: #5b46b8; border-color: #5b46b8; color: #fff; white-space: nowrap; }
     button:hover { background: #6c56cf; }
     button:disabled { opacity: .55; cursor: not-allowed; }
     button.secondary { background: #342f59; border-color: #4c457a; }
     button.danger { background: #7a2d43; border-color: #7a2d43; }
     button.small { padding: 4px 8px; font-size: 12px; }
+    button.icon-btn { padding: 4px 7px; font-size: 12px; min-width: 28px; }
     a { color: #b28dff; }
-    table { border-collapse: collapse; width: 100%; }
-    td, th { padding: 4px 6px; text-align: left; border-bottom: 1px solid #332e55; }
-    td input { width: 52px; }
-    textarea { width: 100%; height: 80px; box-sizing: border-box; font-family: monospace; font-size: 12px; }
-    .topbar { display: flex; gap: 8px; align-items: center; }
-    #status { flex: 1; padding: 8px 10px; border-radius: 6px; background: #262243; font-size: 13px; }
+
+    .topbar { display: flex; gap: 6px; align-items: center; }
+    #status { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 6px; background: #262243; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #status.ok { background: #1f4d3a; } #status.error { background: #6b2438; } #status.auth { background: #5c4a1c; }
-    .lang-switch { display: flex; gap: 4px; }
-    .lang-switch button { padding: 6px 10px; font-size: 12px; font-weight: 600; background: #262243; border-color: #453f6b; opacity: .7; }
+    .lang-switch { display: flex; gap: 3px; flex-shrink: 0; }
+    .lang-switch button { padding: 6px 8px; font-size: 11px; font-weight: 700; background: #262243; border-color: #453f6b; opacity: .7; }
     .lang-switch button.active { background: #5b46b8; border-color: #7f6ae0; opacity: 1; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12px; color: #bfb6e6; margin-bottom: 4px; }
-    .field label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #eee; cursor: pointer; }
-    .hint { font-size: 11px; color: #9c93c4; margin-top: 3px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 3px; margin: 10px 0 12px; background: #151226; padding: 4px; border-radius: 9px; border: 1px solid #302a52; }
+    .tab-btn { flex: 1 1 auto; min-width: 0; border: 1px solid transparent; background: transparent; color: #b6aed8; padding: 7px 4px; border-radius: 6px; font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab-btn:hover { background: #241f40; color: #fff; }
+    .tab-btn.active { background: #5b46b8; border-color: #7f6ae0; color: #fff; }
+    .tab-panel { min-height: 180px; }
+
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 11.5px; color: #bfb6e6; margin-bottom: 3px; }
+    .field label.check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #eee; cursor: pointer; }
+    .hint { font-size: 11px; color: #9c93c4; margin-top: 3px; line-height: 1.35; }
     .ok-msg { font-size: 12px; color: #7ae582; margin-top: 4px; }
     .err { font-size: 12px; color: #ff7b9c; margin-top: 4px; }
     .warn-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #4a3a18; border: 1px solid #8a6c27; font-size: 12px; color: #ffe7a8; }
-    .preview { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #453f6b; background: #141126; }
-    .preview.wide { width: 68px; }
+    .preview { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid #453f6b; background: #141126; flex-shrink: 0; }
+    .preview.wide { width: 64px; }
     .muted { opacity: .6; }
-    .card-box { background: #221e3a; border: 1px solid #352f59; border-radius: 10px; padding: 12px; margin-top: 8px; }
-    .user-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #1f4d3a; color: #b7f5d5; font-weight: 600; font-size: 13px; }
-    .auth-flow { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: #18142b; border: 1px solid #3c3563; border-radius: 8px; padding: 12px; }
+    .card-box { background: #221e3a; border: 1px solid #352f59; border-radius: 10px; padding: 11px; margin-bottom: 10px; }
+    .user-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #1f4d3a; color: #b7f5d5; font-weight: 600; font-size: 12.5px; }
+    .auth-flow { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: #18142b; border: 1px solid #3c3563; border-radius: 8px; padding: 10px; }
     .qr-wrap { background: #fff; padding: 6px; border-radius: 8px; line-height: 0; flex-shrink: 0; }
-    .auth-details { flex: 1; min-width: 190px; }
-    .code-display { font: 700 28px/1.15 "Segoe UI", ui-monospace, monospace; letter-spacing: .14em; color: #d0b8ff; margin: 4px 0 8px; user-select: all; }
-    .reward-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid #332e55; }
+    .auth-details { flex: 1; min-width: 170px; }
+    .code-display { font: 700 24px/1.15 "Segoe UI", ui-monospace, monospace; letter-spacing: .12em; color: #d0b8ff; margin: 4px 0 8px; user-select: all; }
+    .reward-block { margin-top: 10px; padding-top: 10px; border-top: 1px solid #332e55; }
     details.subbox { margin-top: 8px; background: #1a1630; border: 1px solid #37315a; border-radius: 8px; padding: 8px 10px; }
-    details.subbox > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #c7b4ff; list-style-position: inside; }
-    details.subbox[open] > summary { margin-bottom: 10px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    details.subbox > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: #c7b4ff; list-style-position: inside; }
+    details.subbox[open] > summary { margin-bottom: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+
+    /* Live Mini-Card Preview */
+    .live-preview-box { position: sticky; top: 0; z-index: 20; background: #18142b; border: 1px solid #3c3563; border-radius: 10px; padding: 10px 10px 8px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+    .lp-stage { width: 100%; max-width: 390px; margin: 0 auto 8px; padding: 6px 4px 4px; container-type: inline-size; }
+    #lp-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.6;
+      font-size: calc(100cqw / 30);
+      font-family: var(--lp-font, "Montserrat", "Segoe UI", system-ui, sans-serif);
+    }
+    #lp-prev {
+      position: absolute;
+      inset: -.26em;
+      border-radius: 1.62em;
+      padding: .26em;
+      transform: rotate(-3.5deg) translate(-2.2%, 3.2%);
+      box-shadow: 0 .45em 1.2em rgba(0, 0, 0, .32);
+      filter: brightness(.95);
+      overflow: hidden;
+      z-index: 0;
+    }
+    #lp-prev .prev-inner {
+      width: 100%; height: 100%; border-radius: 1.36em; border: .24em solid #fff;
+      background: linear-gradient(135deg, #d8ecff 0%, #f3e4ff 55%, #ffe6f2 100%);
+      position: relative; z-index: 2;
+    }
+    #lp-rim {
+      position: absolute; inset: -.3em; border-radius: 1.66em; overflow: hidden; z-index: 1;
+      box-shadow: 0 .5em 1.4em rgba(0, 0, 0, .38);
+    }
+    #lp-rim::after, #lp-prev::after {
+      content: ""; position: absolute; inset: -40%;
+      background: linear-gradient(115deg, transparent 36%, rgba(255,255,255,0) 42%, rgba(255,255,255,.82) 50%, rgba(255,255,255,0) 58%, transparent 64%);
+      transform: translateX(-120%); pointer-events: none; z-index: 1;
+    }
+    .tier-normal { background: linear-gradient(135deg, #d4c4ff 0%, #f0d6ff 50%, #bde3ff 100%); }
+    .tier-normal::after { display: none; }
+    .tier-bronze { background: linear-gradient(135deg, #6e3a1e 0%, #b86f42 18%, #f2be91 34%, #8c4c27 52%, #e09a68 72%, #ffd7b3 86%, #7a4222 100%); }
+    .tier-bronze::after { animation: metal-shine 3.6s ease-in-out infinite; }
+    .tier-silver { background: linear-gradient(135deg, #788699 0%, #c6d1e0 18%, #fff 34%, #8e9db2 52%, #dce5f2 72%, #fff 86%, #7e8da1 100%); }
+    .tier-silver::after { animation: metal-shine 3.1s ease-in-out infinite; }
+    .tier-gold { background: linear-gradient(135deg, #9c6a08 0%, #e5ad24 18%, #fff7bd 34%, #c48810 52%, #ffd95c 72%, #fff9cf 86%, #a8740a 100%); }
+    .tier-gold::after { animation: metal-shine 2.7s ease-in-out infinite; }
+    .tier-diamond {
+      background: linear-gradient(125deg, #7af0ff, #d4a6ff, #ff9ed2, #fff6b0, #9effdc, #87d7ff, #e6a8ff, #7af0ff);
+      background-size: 320% 320%;
+      animation: diamond-flow 3.8s linear infinite;
+    }
+    .tier-diamond::after {
+      background: linear-gradient(115deg, transparent 30%, rgba(160,245,255,.45) 42%, rgba(255,255,255,.95) 50%, rgba(245,175,255,.55) 58%, transparent 70%) !important;
+      animation: metal-shine 2.1s ease-in-out infinite;
+    }
+    @keyframes metal-shine {
+      0% { transform: translateX(-125%); }
+      45% { transform: translateX(125%); }
+      100% { transform: translateX(125%); }
+    }
+    @keyframes diamond-flow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    #lp-card {
+      position: absolute; inset: 0; border-radius: 1.38em; border: .24em solid #fff;
+      overflow: hidden; z-index: 2;
+      background: linear-gradient(135deg, #d8ecff 0%, #f3e4ff 55%, #ffe6f2 100%);
+    }
+    #lp-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lp-text {
+      position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+      max-width: 88%; overflow: hidden; text-overflow: ellipsis; text-align: center;
+      color: var(--lp-color, #594a9c);
+      text-shadow: 0 0 .25em #fff, 0 0 .45em rgba(255,255,255,.9);
+    }
+    #lp-title { left: 50%; top: 12%; font-size: 2.05em; font-weight: 700; letter-spacing: .04em; padding-bottom: .1em; border-bottom: .08em solid rgba(199,184,255,.85); }
+    #lp-owner { left: 50%; top: 28%; font-size: 1.05em; }
+    #lp-footer { left: 50%; top: 92%; font-size: .92em; font-style: italic; }
+    .lp-slot { position: absolute; width: var(--lp-stamp, 13%); aspect-ratio: 1; transform: translate(-50%, -50%); }
+    .lp-slot::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: rgba(255,255,255,.62); border: .12em dashed rgba(130,115,200,.45); }
+    .lp-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    #lp-banner {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-4deg);
+      padding: .36em .9em; border-radius: .6em; border: .15em solid #fff;
+      background: linear-gradient(135deg, #ff85b3, #b894ff); color: #fff;
+      font-size: 1.9em; font-weight: 700; white-space: nowrap; max-width: 92%;
+      overflow: hidden; text-overflow: ellipsis; box-shadow: 0 .3em 1em rgba(40,35,90,.4); z-index: 5;
+    }
+    #lp-badge {
+      position: absolute; top: -.95em; left: -.55em; width: 3.5em; height: 3.5em;
+      border-radius: 50%; background: #c7b8ff; border: .22em solid #fff; color: #5b46b8;
+      display: grid; place-items: center; transform: rotate(-10deg);
+      box-shadow: 0 .25em .6em rgba(40,35,90,.28); z-index: 4; overflow: hidden;
+    }
+    #lp-badge svg { width: 58%; height: 58%; }
+    #lp-badge img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .chip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+    .chip { border: 1px solid #453f6b; background: #262243; color: #c7bfeb; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .chip.active { background: #5b46b8; border-color: #8f7ae6; color: #fff; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid #302a52; border-radius: 8px; background: #1e1a33; }
+    table { border-collapse: collapse; width: 100%; min-width: 300px; }
+    td, th { padding: 5px 6px; text-align: left; border-bottom: 1px solid #302a52; font-size: 12.5px; vertical-align: middle; }
+    th { font-size: 11px; color: #bfb6e6; background: #241f3f; }
+    td input { width: 46px; padding: 4px 5px; font-size: 12px; }
+    td.actions { white-space: nowrap; }
+    td.actions .row { flex-wrap: nowrap; gap: 4px; }
+    textarea { width: 100%; height: 78px; font-family: monospace; font-size: 11.5px; }
+
+    /* Sticky Save Bar */
+    .save-bar { position: sticky; bottom: 0; z-index: 25; margin-top: 12px; padding: 9px 10px; border-radius: 10px; background: rgba(24, 20, 43, .96); border: 1px solid #403869; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; box-shadow: 0 -4px 18px rgba(0, 0, 0, .35); }
+    .dirty-dot { display: inline-block; padding: 2px 7px; border-radius: 999px; background: #5c4a1c; color: #ffe7a8; font-size: 11px; font-weight: 600; }
 
     /* Footer bar */
-    .footer-bar { margin-top: 22px; padding-top: 12px; border-top: 1px solid #332e55; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font-size: 12px; color: #9c93c4; }
-    .leader-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #262243; border: 1px solid #3c3563; color: #b6aed8; font-size: 11px; font-weight: 600; }
+    .footer-bar { margin-top: 14px; padding-top: 10px; border-top: 1px solid #332e55; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font-size: 12px; color: #9c93c4; }
+    .leader-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: #262243; border: 1px solid #3c3563; color: #b6aed8; font-size: 11px; font-weight: 600; }
     .leader-pill.active { background: #183e31; border-color: #2f7d5e; color: #8ff0c2; }
 
-    /* Custom toast notifications */
-    #toast-wrap { position: fixed; right: 12px; bottom: 12px; z-index: 900; display: flex; flex-direction: column; gap: 6px; max-width: min(320px, calc(100vw - 24px)); pointer-events: none; }
-    .toast { pointer-events: auto; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: #fff; background: #2d2752; border: 1px solid #4d4580; box-shadow: 0 6px 18px rgba(0, 0, 0, .42); cursor: pointer; }
+    /* Toast & Modal */
+    #toast-wrap { position: fixed; right: 12px; bottom: 56px; z-index: 900; display: flex; flex-direction: column; gap: 6px; max-width: min(320px, calc(100vw - 24px)); pointer-events: none; }
+    .toast { pointer-events: auto; padding: 8px 11px; border-radius: 8px; font-size: 12.5px; color: #fff; background: #2d2752; border: 1px solid #4d4580; box-shadow: 0 6px 18px rgba(0, 0, 0, .42); cursor: pointer; }
     .toast.ok { background: #1d4d3a; border-color: #369c72; }
     .toast.err { background: #6b2438; border-color: #b54566; }
 
-    /* Custom confirm modal (replaces native confirm/alert blocked in OBS CEF) */
     .modal-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(10, 8, 22, .72); display: grid; place-items: center; padding: 16px; }
     .modal-card { width: 100%; max-width: 360px; background: #221e3a; border: 1px solid #4b4378; border-radius: 12px; padding: 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
     .modal-msg { font-size: 14px; color: #f1ecff; margin-bottom: 14px; line-height: 1.45; }
@@ -79,287 +203,443 @@
     </div>
   </div>
 
-  <h2 data-i18n="hTwitch">Подключение Twitch</h2>
-  <div class="card-box">
-    <div id="twitch-disconnected">
-      <div class="hint" style="margin-top:0; margin-bottom:8px" data-i18n="twitchDesc">
-        Авторизация происходит здесь — на самом стриме код активации больше не появится.
-      </div>
-      <div class="row">
-        <button type="button" id="btn-connect" data-i18n="btnConnect">Подключить Twitch</button>
-      </div>
-      <div id="auth-box" class="auth-flow" hidden>
-        <div id="auth-qr" class="qr-wrap"></div>
-        <div class="auth-details">
-          <div class="hint" style="margin-top:0" data-i18n="authStep">Отсканируй QR-код с телефона или открой ссылку и введи код:</div>
-          <div id="auth-code" class="code-display"></div>
-          <div class="row" style="margin-bottom:8px">
-            <button type="button" id="btn-copy-code" class="secondary small" data-i18n="btnCopyCode">Скопировать код</button>
-            <button type="button" id="btn-auth-cancel" class="secondary small" data-i18n="btnCancel">Отмена</button>
-          </div>
-          <div class="row">
-            <a id="auth-link" href="https://www.twitch.tv/activate" target="_blank" rel="noopener">twitch.tv/activate</a>
-            <button type="button" id="btn-copy-link" class="secondary small" data-i18n="btnCopyLink">Скопировать ссылку</button>
-          </div>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="twitch" data-i18n="tabTwitch">Twitch</button>
+    <button type="button" class="tab-btn" data-tab="design" data-i18n="tabDesign">Дизайн</button>
+    <button type="button" class="tab-btn" data-tab="sounds" data-i18n="tabSounds">Звуки</button>
+    <button type="button" class="tab-btn" data-tab="chat" data-i18n="tabChat">Чат</button>
+    <button type="button" class="tab-btn" data-tab="users" data-i18n="tabUsers">Зрители</button>
+  </nav>
+
+  <!-- TAB 1: TWITCH -->
+  <section id="tab-twitch" class="tab-panel">
+    <h2 data-i18n="hTwitch">Подключение Twitch</h2>
+    <div class="card-box">
+      <div id="twitch-disconnected">
+        <div class="hint" style="margin-top:0; margin-bottom:8px" data-i18n="twitchDesc">
+          Авторизация происходит здесь — на самом стриме код активации больше не появится.
         </div>
-      </div>
-    </div>
-
-    <div id="twitch-connected" hidden>
-      <div class="row">
-        <span id="twitch-user" class="user-badge">@channel</span>
-        <button type="button" id="btn-reconnect" class="secondary small" data-i18n="btnReconnect">Переподключить</button>
-        <button type="button" id="btn-logout" class="danger small" data-i18n="btnLogout">Выйти</button>
-      </div>
-      <div id="scope-warn" class="warn-box" hidden>
-        <div data-i18n="scopeWarn">Токен выдан без права создавать награды на Twitch. Переподключи аккаунт, чтобы кнопка создания награды работала.</div>
-        <div style="margin-top:6px">
-          <button type="button" id="btn-scope-reconnect" class="small" data-i18n="btnGrantReconnect">Переподключить с нужными правами</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="auth-err" class="err"></div>
-
-    <div class="reward-block">
-      <div class="field" style="margin-bottom:6px">
-        <label data-i18n="lblReward">Награда за баллы канала</label>
         <div class="row">
-          <select id="ed-reward-select" style="flex:1; min-width:180px">
-            <option value="__manual__" data-i18n="optManualReward">Ввести название вручную…</option>
-          </select>
-          <button type="button" id="btn-refresh-rewards" class="secondary small" title="Refresh">↻</button>
+          <button type="button" id="btn-connect" data-i18n="btnConnect">Подключить Twitch</button>
+        </div>
+        <div id="auth-box" class="auth-flow" hidden>
+          <div id="auth-qr" class="qr-wrap"></div>
+          <div class="auth-details">
+            <div class="hint" style="margin-top:0" data-i18n="authStep">Отсканируй QR-код с телефона или открой ссылку и введи код:</div>
+            <div id="auth-code" class="code-display"></div>
+            <div class="row" style="margin-bottom:8px">
+              <button type="button" id="btn-copy-code" class="secondary small" data-i18n="btnCopyCode">Скопировать код</button>
+              <button type="button" id="btn-auth-cancel" class="secondary small" data-i18n="btnCancel">Отмена</button>
+            </div>
+            <div class="row">
+              <a id="auth-link" href="https://www.twitch.tv/activate" target="_blank" rel="noopener">twitch.tv/activate</a>
+              <button type="button" id="btn-copy-link" class="secondary small" data-i18n="btnCopyLink">Скопировать ссылку</button>
+            </div>
+          </div>
         </div>
       </div>
-      <div id="ed-reward-title-wrap" class="field" style="margin-bottom:6px">
-        <input id="ed-reward-title" type="text" placeholder="Отметка">
-      </div>
-      <div id="reward-hint" class="hint"></div>
-      <div id="reward-msg" class="ok-msg"></div>
-      <div id="reward-err" class="err"></div>
 
-      <details id="create-reward-box" class="subbox">
-        <summary data-i18n="sumCreateReward">+ Создать новую награду на Twitch</summary>
-        <div class="field">
-          <label data-i18n="lblNewRewardTitle">Название награды</label>
-          <input id="new-reward-title" type="text" value="Отметка" maxlength="45">
+      <div id="twitch-connected" hidden>
+        <div class="row">
+          <span id="twitch-user" class="user-badge">@channel</span>
+          <button type="button" id="btn-reconnect" class="secondary small" data-i18n="btnReconnect">Переподключить</button>
+          <button type="button" id="btn-logout" class="danger small" data-i18n="btnLogout">Выйти</button>
         </div>
-        <div class="grid-2">
-          <div class="field">
-            <label data-i18n="lblNewRewardCost">Стоимость (баллы)</label>
-            <input id="new-reward-cost" type="number" min="1" max="1000000000" value="100">
-          </div>
-          <div class="field">
-            <label data-i18n="lblNewRewardLimit">Лимит на зрителя за стрим (0 = без лимита)</label>
-            <input id="new-reward-limit" type="number" min="0" value="1">
+        <div id="scope-warn" class="warn-box" hidden>
+          <div data-i18n="scopeWarn">Токен выдан без права создавать награды на Twitch. Переподключи аккаунт, чтобы кнопка создания награды работала.</div>
+          <div style="margin-top:6px">
+            <button type="button" id="btn-scope-reconnect" class="small" data-i18n="btnGrantReconnect">Переподключить с нужными правами</button>
           </div>
         </div>
-        <div class="field">
-          <label class="check">
-            <input id="new-reward-skip" type="checkbox" checked>
-            <span data-i18n="chkNewRewardSkip">Автоподтверждение (пропускать очередь запросов)</span>
-          </label>
+      </div>
+
+      <div id="auth-err" class="err"></div>
+
+      <div class="reward-block">
+        <div class="field" style="margin-bottom:6px">
+          <label data-i18n="lblReward">Награда за баллы канала</label>
+          <div class="row" style="flex-wrap:nowrap">
+            <select id="ed-reward-select" style="flex:1; min-width:0">
+              <option value="__manual__" data-i18n="optManualReward">Ввести название вручную…</option>
+            </select>
+            <button type="button" id="btn-refresh-rewards" class="secondary icon-btn" title="Refresh">↻</button>
+          </div>
         </div>
-        <button type="button" id="btn-create-reward" data-i18n="btnCreateReward">Создать награду</button>
+        <div id="ed-reward-title-wrap" class="field" style="margin-bottom:6px">
+          <input id="ed-reward-title" type="text" placeholder="Отметка">
+        </div>
+        <div id="reward-hint" class="hint"></div>
+        <div id="reward-msg" class="ok-msg"></div>
+        <div id="reward-err" class="err"></div>
+
+        <details id="create-reward-box" class="subbox">
+          <summary data-i18n="sumCreateReward">+ Создать новую награду на Twitch</summary>
+          <div class="field">
+            <label data-i18n="lblNewRewardTitle">Название награды</label>
+            <input id="new-reward-title" type="text" value="Отметка" maxlength="45">
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label data-i18n="lblNewRewardCost">Стоимость (баллы)</label>
+              <input id="new-reward-cost" type="number" min="1" max="1000000000" value="100">
+            </div>
+            <div class="field">
+              <label data-i18n="lblNewRewardLimit">Лимит на зрителя за стрим (0 = без лимита)</label>
+              <input id="new-reward-limit" type="number" min="0" value="1">
+            </div>
+          </div>
+          <div class="field">
+            <label class="check">
+              <input id="new-reward-skip" type="checkbox" checked>
+              <span data-i18n="chkNewRewardSkip">Автоподтверждение (пропускать очередь запросов)</span>
+            </label>
+          </div>
+          <button type="button" id="btn-create-reward" data-i18n="btnCreateReward">Создать награду</button>
+        </details>
+      </div>
+    </div>
+
+    <h2 data-i18n="hTest">Тестовый штамп</h2>
+    <form id="test" class="row" style="margin-bottom:10px">
+      <input id="test-name" type="text" value="Test_Viewer" required style="flex:1; min-width:140px">
+      <button data-i18n="btnStamp">Поставить</button>
+    </form>
+
+    <details class="subbox">
+      <summary data-i18n="sumAdvanced">Расширенные настройки (свой Client ID)</summary>
+      <div class="field" style="margin-bottom:4px">
+        <label data-i18n="lblClientId">Свой Twitch Client ID (необязательно)</label>
+        <input id="ed-client-id" type="text">
+        <div class="hint" data-i18n="hintClientId">
+          Оставь поле пустым, чтобы использовать встроенный общий Client ID. При изменении значения текущая сессия Twitch завершится.
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- TAB 2: DESIGN -->
+  <section id="tab-design" class="tab-panel" hidden>
+    <div class="live-preview-box" id="live-preview-box">
+      <div class="lp-stage">
+        <div id="lp-wrap">
+          <div id="lp-prev" hidden><div class="prev-inner"></div></div>
+          <div id="lp-rim" class="tier-normal"></div>
+          <div id="lp-card">
+            <img id="lp-bg" alt="">
+            <div id="lp-title" class="lp-text"></div>
+            <div id="lp-owner" class="lp-text">Demo_Viewer</div>
+            <div id="lp-slots"></div>
+            <div id="lp-footer" class="lp-text"></div>
+            <div id="lp-banner" hidden></div>
+          </div>
+          <div id="lp-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4.3 3H21v11.7l-4.7 4.7h-3.9l-2.5 2.4H7v-2.4H3V6.2L4.3 3zM5 17.4h4v2.4h.1l2.4-2.4h4.2l3.3-3.3V5H5v12.4zM15 8h2v4.7h-2V8zm-4.7 0h2v4.7h-2V8z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="chip-row" id="lp-tier-chips"></div>
+    </div>
+
+    <div class="card-box">
+      <div class="field">
+        <label data-i18n="lblTitle">Название карточки (заголовок)</label>
+        <input id="ed-title" type="text">
+      </div>
+      <div class="field">
+        <label data-i18n="lblFooter">Текст внизу карточки</label>
+        <input id="ed-footer" type="text">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label data-i18n="lblCompleteText">Текст при заполнении карточки (баннер)</label>
+        <input id="ed-complete-text" type="text">
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="row" style="align-items:flex-end; margin-bottom:10px">
+        <div class="field" style="flex:1; min-width:160px; margin-bottom:0">
+          <label data-i18n="lblFont">Шрифт текста</label>
+          <select id="ed-font" style="width:100%">
+            <option value='"Montserrat", sans-serif' data-i18n="fontMontserrat">Montserrat (тонкий, элегантный)</option>
+            <option value='"Raleway", sans-serif' data-i18n="fontRaleway">Raleway (изящный, строгий)</option>
+            <option value='"Manrope", sans-serif' data-i18n="fontManrope">Manrope (современный, мягкий)</option>
+            <option value='"Comfortaa", sans-serif' data-i18n="fontComfortaa">Comfortaa (округлый, милый)</option>
+            <option value='"Nunito", sans-serif' data-i18n="fontNunito">Nunito (мягкий, читаемый)</option>
+            <option value='"Rubik", sans-serif' data-i18n="fontRubik">Rubik (аккуратный, геометричный)</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblColor">Цвет текста</label>
+          <div class="row" style="flex-wrap:nowrap">
+            <input id="ed-color" type="color" value="#594a9c">
+            <button type="button" id="reset-color" class="secondary small" data-i18n="btnReset">Сброс</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblSlots">Число слотов</label>
+          <select id="ed-total-stamps" style="width:100%">
+            <option value="5">5</option>
+            <option value="8">8</option>
+            <option value="10">10</option>
+            <option value="12">12</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblPosition">Позиция в эфире</label>
+          <select id="ed-card-position" style="width:100%">
+            <option value="center" data-i18n="posCenter">Центр</option>
+            <option value="bottom-left" data-i18n="posBL">Снизу слева</option>
+            <option value="bottom-center" data-i18n="posBC">Снизу по центру</option>
+            <option value="bottom-right" data-i18n="posBR">Снизу справа</option>
+            <option value="top-left" data-i18n="posTL">Сверху слева</option>
+            <option value="top-center" data-i18n="posTC">Сверху по центру</option>
+            <option value="top-right" data-i18n="posTR">Сверху справа</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label><span data-i18n="lblScale">Масштаб:</span> <b id="scale-label">100%</b></label>
+          <input id="ed-card-scale" type="range" min="0.5" max="1.3" step="0.05" value="1" style="width:100%; padding:0">
+        </div>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="field">
+        <label data-i18n="lblCardBg">Фон карточки (готовая тема или своё изображение до 10 МБ, автосжатие)</label>
+        <div class="row">
+          <img id="prev-card" class="preview wide" alt="">
+          <select id="preset-card" style="flex:1; min-width:130px">
+            <option value="assets/card.svg" data-i18n="cardPastel">Пастельная</option>
+            <option value="assets/card-water.svg" data-i18n="cardWater">Водная</option>
+            <option value="assets/card-fire.svg" data-i18n="cardFire">Огненная</option>
+            <option value="assets/card-space.svg" data-i18n="cardSpace">Космическая</option>
+            <option value="assets/card-forest.svg" data-i18n="cardForest">Лесная</option>
+            <option value="__custom__" data-i18n="optCustomImg">Своё изображение…</option>
+          </select>
+          <input id="file-card" type="file" accept="image/*">
+        </div>
+        <div id="err-card" class="err"></div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="lblStamp">Знак печати (готовый или свой квадрат 1:1, от 64×64 px, автосжатие до 512×512)</label>
+        <div class="row">
+          <img id="prev-stamp" class="preview" alt="">
+          <select id="preset-stamp" style="flex:1; min-width:130px">
+            <option value="assets/stamp.svg" data-i18n="stampStar">Звезда</option>
+            <option value="assets/stamp-paw.svg" data-i18n="stampPaw">Лапа</option>
+            <option value="assets/stamp-moon.svg" data-i18n="stampMoon">Луна</option>
+            <option value="assets/stamp-heart.svg" data-i18n="stampHeart">Сердечко</option>
+            <option value="assets/stamp-x.svg" data-i18n="stampX">Крестик (X)</option>
+            <option value="__custom__" data-i18n="optCustomImg">Своё изображение…</option>
+          </select>
+          <input id="file-stamp" type="file" accept="image/*">
+        </div>
+        <div id="err-stamp" class="err"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label data-i18n="lblBadge">Значок в углу вместо Twitch (квадрат 1:1, от 64×64 px, автосжатие до 512×512)</label>
+        <div class="row">
+          <img id="prev-badge" class="preview" alt="">
+          <input id="file-badge" type="file" accept="image/*">
+          <button type="button" id="reset-badge" class="secondary small" data-i18n="btnRestoreTwitch">Вернуть Twitch</button>
+        </div>
+        <div id="err-badge" class="err"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SOUNDS -->
+  <section id="tab-sounds" class="tab-panel" hidden>
+    <div class="card-box">
+      <div class="field">
+        <label><span data-i18n="lblVolume">Громкость:</span> <b id="vol-label">60%</b></label>
+        <input id="ed-volume" type="range" min="0" max="1" step="0.05" value="0.6" style="width:100%; max-width:260px; padding:0">
+      </div>
+
+      <div class="field">
+        <label data-i18n="lblSoundStamp">Звук печати (готовый или свой MP3/OGG/WAV до 3 МБ)</label>
+        <div class="row">
+          <select id="preset-sound-stamp" style="flex:1; min-width:130px">
+            <option value="preset:stamp" data-i18n="sndStamp">Печать</option>
+            <option value="preset:paw" data-i18n="sndPaw">Касание лапкой</option>
+            <option value="preset:ding" data-i18n="sndDing">Дзынь</option>
+            <option value="__custom__" data-i18n="optCustomSnd">Свой звук…</option>
+          </select>
+          <button type="button" id="play-sound-stamp" class="secondary small" data-i18n="btnPlayTest">▶ Тест</button>
+        </div>
+        <input id="file-sound-stamp" type="file" accept="audio/*" style="margin-top:6px">
+        <div id="err-sound-stamp" class="err"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label data-i18n="lblSoundComplete">Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 3 МБ)</label>
+        <div class="row">
+          <select id="preset-sound-complete" style="flex:1; min-width:130px">
+            <option value="preset:fanfare" data-i18n="sndFanfare">Фанфары</option>
+            <option value="preset:firework" data-i18n="sndFirework">Фейерверк</option>
+            <option value="preset:cannon" data-i18n="sndCannon">Пушечный выстрел</option>
+            <option value="__custom__" data-i18n="optCustomSnd">Свой звук…</option>
+          </select>
+          <button type="button" id="play-sound-complete" class="secondary small" data-i18n="btnPlayTest">▶ Тест</button>
+        </div>
+        <input id="file-sound-complete" type="file" accept="audio/*" style="margin-top:6px">
+        <div id="err-sound-complete" class="err"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CHAT -->
+  <section id="tab-chat" class="tab-panel" hidden>
+    <div class="card-box">
+      <div class="field">
+        <label class="check"><input id="ed-chat-enabled" type="checkbox"> <span data-i18n="chkChatEnabled">Включить уведомления и команды в чате Twitch</span></label>
+      </div>
+      <div id="chat-vars-hint" class="hint" style="margin-bottom:10px"></div>
+
+      <div class="grid-2" style="margin-bottom:10px">
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblChatCmd">Команда в чате</label>
+          <input id="ed-chat-command" type="text" placeholder="!card">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblChatCooldown">Кулдаун (сек.)</label>
+          <input id="ed-chat-cooldown" type="number" min="0" value="10">
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:10px; align-items:center">
+        <label class="check" style="display:flex; align-items:center; gap:7px; flex:1; min-width:190px; font-size:12.5px; cursor:pointer">
+          <input id="ed-chat-show-card" type="checkbox">
+          <span data-i18n="chkShowCard">Показывать карточку на экране по команде</span>
+        </label>
+        <div style="width:110px">
+          <input id="ed-chat-show-cd" type="number" min="0" value="15" title="Cooldown (sec)">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="check"><input id="ed-notify-stamp" type="checkbox"> <span data-i18n="chkNotifyStamp">Уведомление в чат при отметке</span></label>
+        <input id="ed-on-stamp" type="text" style="margin-top:4px">
+      </div>
+
+      <div class="field">
+        <label class="check"><input id="ed-notify-complete" type="checkbox"> <span data-i18n="chkNotifyComplete">Уведомление в чат при заполнении карточки</span></label>
+        <input id="ed-on-complete" type="text" style="margin-top:4px">
+      </div>
+
+      <div class="field">
+        <label id="lbl-cmd-reply">Ответ на команду !card</label>
+        <input id="ed-on-command" type="text">
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label data-i18n="lblCmdEmpty">Ответ, если у зрителя ещё нет отметок</label>
+        <input id="ed-on-command-empty" type="text">
+      </div>
+    </div>
+
+    <h2 data-i18n="hNoAffiliate">Режим без Компаньона (триггеры через чат)</h2>
+    <div class="card-box">
+      <div class="field">
+        <label class="check"><input id="ed-checkin-enabled" type="checkbox"> <span data-i18n="chkCheckinEnabled">Отметка через команду в чате (без баллов канала)</span></label>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px">
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblCheckinCmd">Команда отметки</label>
+          <input id="ed-checkin-command" type="text" placeholder="!отметка">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblCheckinHours">Кулдаун (часов)</label>
+          <input id="ed-checkin-hours" type="number" min="0" step="1" value="20">
+        </div>
+      </div>
+      <div class="field">
+        <label data-i18n="lblCheckinCooldownMsg">Ответ при повторной попытке раньше времени</label>
+        <input id="ed-checkin-cooldown-msg" type="text">
+      </div>
+
+      <div style="border-top:1px solid #332e55; margin:10px 0; padding-top:10px">
+        <div class="field">
+          <label class="check"><input id="ed-mod-stamp-enabled" type="checkbox"> <span data-i18n="chkModStamp">Команда модератора/стримера для выдачи штампа</span></label>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label data-i18n="lblModStampCmd">Команда выдачи</label>
+          <input id="ed-mod-stamp-command" type="text" placeholder="!stamp">
+          <div class="hint" data-i18n="hintModStamp">Пример: !stamp @nickname — работает только у стримера и модераторов.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: USERS & BACKUP -->
+  <section id="tab-users" class="tab-panel" hidden>
+    <div class="card-box">
+      <div class="row" style="margin-bottom:8px">
+        <input id="user-search" type="search" style="flex:1; min-width:140px" placeholder="Поиск по нику…">
+      </div>
+      <div id="users-stats" class="hint" style="margin-bottom:8px"></div>
+      <form id="add-viewer-form" class="row" style="flex-wrap:nowrap">
+        <input id="add-viewer-name" type="text" style="flex:1; min-width:0" placeholder="Ник зрителя" required>
+        <button type="submit" class="small" data-i18n="btnGrantOne">+1 штамп</button>
+      </form>
+    </div>
+
+    <div class="table-wrap" style="margin-bottom:12px">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="thName">Ник</th>
+            <th data-i18n="thStamps">Штампы</th>
+            <th data-i18n="thCompleted">Карты</th>
+            <th data-i18n="thActions">Действия</th>
+          </tr>
+        </thead>
+        <tbody id="users"></tbody>
+      </table>
+    </div>
+
+    <h2 data-i18n="hBackup">Бэкап и восстановление</h2>
+    <div class="card-box">
+      <div class="hint" style="margin-top:0; margin-bottom:8px" data-i18n="backupDesc">
+        Полный бэкап сохраняет зрителей, все настройки дизайна/чата и загруженные картинки/звуки в один .json файл.
+      </div>
+      <div class="row">
+        <button type="button" id="btn-download-backup" data-i18n="btnDownloadBackup">⬇ Скачать полный бэкап (.json)</button>
+        <button type="button" id="btn-upload-backup" class="secondary" data-i18n="btnUploadBackup">⬆ Загрузить из файла (.json)</button>
+        <input id="file-backup" type="file" accept=".json,application/json" hidden>
+      </div>
+
+      <details class="subbox" style="margin-top:10px">
+        <summary data-i18n="sumManualJson">Ручной JSON (только зрители)</summary>
+        <textarea id="backup" placeholder="JSON со счётчиками"></textarea>
+        <div class="row" style="margin-top:6px">
+          <button type="button" id="export" class="small" data-i18n="btnExport">Экспорт в поле</button>
+          <button type="button" id="import" class="danger small" data-i18n="btnImport">Импорт из поля (заменит всё)</button>
+        </div>
       </details>
     </div>
-  </div>
+  </section>
 
-  <h2 data-i18n="hTest">Тестовый штамп</h2>
-  <form id="test" class="row">
-    <input id="test-name" value="Test_Viewer" required style="width:200px">
-    <button data-i18n="btnStamp">Поставить</button>
-  </form>
-
-  <h2 data-i18n="hEditor">Редактор карточки</h2>
-  <div class="field">
-    <label data-i18n="lblTitle">Название карточки (заголовок)</label>
-    <input id="ed-title" type="text">
-  </div>
-  <div class="field">
-    <label data-i18n="lblFooter">Текст внизу карточки</label>
-    <input id="ed-footer" type="text">
-  </div>
-
-  <div class="row" style="margin-bottom:12px">
-    <div class="field" style="flex:1; margin-bottom:0">
-      <label data-i18n="lblFont">Шрифт текста</label>
-      <select id="ed-font" style="width:100%">
-        <option value='"Montserrat", sans-serif' data-i18n="fontMontserrat">Montserrat (тонкий, элегантный)</option>
-        <option value='"Raleway", sans-serif' data-i18n="fontRaleway">Raleway (изящный, строгий)</option>
-        <option value='"Manrope", sans-serif' data-i18n="fontManrope">Manrope (современный, мягкий)</option>
-        <option value='"Comfortaa", sans-serif' data-i18n="fontComfortaa">Comfortaa (округлый, милый)</option>
-        <option value='"Nunito", sans-serif' data-i18n="fontNunito">Nunito (мягкий, читаемый)</option>
-        <option value='"Rubik", sans-serif' data-i18n="fontRubik">Rubik (аккуратный, геометричный)</option>
-      </select>
-    </div>
-    <div class="field" style="margin-bottom:0">
-      <label data-i18n="lblColor">Цвет текста</label>
-      <div class="row">
-        <input id="ed-color" type="color" value="#594a9c">
-        <button type="button" id="reset-color" class="secondary" data-i18n="btnReset">Сброс</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="field">
-    <label data-i18n="lblCardBg">Фон карточки (готовая тема или своё изображение до 10 МБ, автосжатие)</label>
+  <!-- Sticky Save Bar (visible on twitch, design, sounds, chat tabs) -->
+  <div id="save-bar" class="save-bar">
     <div class="row">
-      <img id="prev-card" class="preview wide" alt="">
-      <select id="preset-card">
-        <option value="assets/card.svg" data-i18n="cardPastel">Пастельная</option>
-        <option value="assets/card-water.svg" data-i18n="cardWater">Водная</option>
-        <option value="assets/card-fire.svg" data-i18n="cardFire">Огненная</option>
-        <option value="assets/card-space.svg" data-i18n="cardSpace">Космическая</option>
-        <option value="assets/card-forest.svg" data-i18n="cardForest">Лесная</option>
-        <option value="__custom__" data-i18n="optCustomImg">Своё изображение…</option>
-      </select>
-      <input id="file-card" type="file" accept="image/*">
+      <button type="button" id="save-settings" data-i18n="btnSave">Сохранить настройки</button>
+      <span id="dirty-dot" class="dirty-dot" hidden data-i18n="unsaved">Есть несохранённые</span>
+      <span id="save-ok" class="hint" style="color:#7ae582; margin:0"></span>
     </div>
-    <div id="err-card" class="err"></div>
-  </div>
-
-  <div class="field">
-    <label data-i18n="lblStamp">Знак печати (готовый или свой квадрат 1:1, от 64×64 px, автосжатие до 512×512)</label>
-    <div class="row">
-      <img id="prev-stamp" class="preview" alt="">
-      <select id="preset-stamp">
-        <option value="assets/stamp.svg" data-i18n="stampStar">Звезда</option>
-        <option value="assets/stamp-paw.svg" data-i18n="stampPaw">Лапа</option>
-        <option value="assets/stamp-moon.svg" data-i18n="stampMoon">Луна</option>
-        <option value="assets/stamp-heart.svg" data-i18n="stampHeart">Сердечко</option>
-        <option value="assets/stamp-x.svg" data-i18n="stampX">Крестик (X)</option>
-        <option value="__custom__" data-i18n="optCustomImg">Своё изображение…</option>
-      </select>
-      <input id="file-stamp" type="file" accept="image/*">
-    </div>
-    <div id="err-stamp" class="err"></div>
-  </div>
-
-  <div class="field">
-    <label data-i18n="lblBadge">Значок в углу вместо Twitch (квадрат 1:1, от 64×64 px, автосжатие до 512×512)</label>
-    <div class="row">
-      <img id="prev-badge" class="preview" alt="">
-      <input id="file-badge" type="file" accept="image/*">
-      <button type="button" id="reset-badge" class="secondary" data-i18n="btnRestoreTwitch">Вернуть Twitch</button>
-    </div>
-    <div id="err-badge" class="err"></div>
-  </div>
-
-  <h2 data-i18n="hSounds">Звуки</h2>
-  <div class="field">
-    <label><span data-i18n="lblVolume">Громкость:</span> <b id="vol-label">60%</b></label>
-    <input id="ed-volume" type="range" min="0" max="1" step="0.05" value="0.6" style="width:220px; padding:0">
-  </div>
-
-  <div class="field">
-    <label data-i18n="lblSoundStamp">Звук печати (готовый или свой MP3/OGG/WAV до 3 МБ)</label>
-    <div class="row">
-      <select id="preset-sound-stamp">
-        <option value="preset:stamp" data-i18n="sndStamp">Печать</option>
-        <option value="preset:paw" data-i18n="sndPaw">Касание лапкой</option>
-        <option value="preset:ding" data-i18n="sndDing">Дзынь</option>
-        <option value="__custom__" data-i18n="optCustomSnd">Свой звук…</option>
-      </select>
-      <input id="file-sound-stamp" type="file" accept="audio/*">
-      <button type="button" id="play-sound-stamp" class="secondary" data-i18n="btnPlayTest">▶ Тест</button>
-    </div>
-    <div id="err-sound-stamp" class="err"></div>
-  </div>
-
-  <div class="field">
-    <label data-i18n="lblSoundComplete">Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 3 МБ)</label>
-    <div class="row">
-      <select id="preset-sound-complete">
-        <option value="preset:fanfare" data-i18n="sndFanfare">Фанфары</option>
-        <option value="preset:firework" data-i18n="sndFirework">Фейерверк</option>
-        <option value="preset:cannon" data-i18n="sndCannon">Пушечный выстрел</option>
-        <option value="__custom__" data-i18n="optCustomSnd">Свой звук…</option>
-      </select>
-      <input id="file-sound-complete" type="file" accept="audio/*">
-      <button type="button" id="play-sound-complete" class="secondary" data-i18n="btnPlayTest">▶ Тест</button>
-    </div>
-    <div id="err-sound-complete" class="err"></div>
-  </div>
-
-  <h2 data-i18n="hChat">Чат и команды</h2>
-  <div id="chat-vars-hint" class="hint" style="margin-bottom:10px"></div>
-
-  <div class="field">
-    <label class="check"><input id="ed-chat-enabled" type="checkbox"> <span data-i18n="chkChatEnabled">Включить уведомления и команду в чате Twitch</span></label>
-  </div>
-
-  <div class="grid-2" style="margin-bottom:12px">
-    <div class="field" style="margin-bottom:0">
-      <label data-i18n="lblChatCmd">Команда в чате</label>
-      <input id="ed-chat-command" type="text" placeholder="!card">
-    </div>
-    <div class="field" style="margin-bottom:0">
-      <label data-i18n="lblChatCooldown">Кулдаун (сек.)</label>
-      <input id="ed-chat-cooldown" type="number" min="0" value="10">
-    </div>
-  </div>
-
-  <div class="field">
-    <label class="check"><input id="ed-notify-stamp" type="checkbox"> <span data-i18n="chkNotifyStamp">Уведомление в чат при использовании награды</span></label>
-    <input id="ed-on-stamp" type="text" style="margin-top:4px">
-  </div>
-
-  <div class="field">
-    <label class="check"><input id="ed-notify-complete" type="checkbox"> <span data-i18n="chkNotifyComplete">Уведомление в чат при заполнении карточки</span></label>
-    <input id="ed-on-complete" type="text" style="margin-top:4px">
-  </div>
-
-  <div class="field">
-    <label id="lbl-cmd-reply">Ответ на команду !card</label>
-    <input id="ed-on-command" type="text">
-  </div>
-
-  <div class="field">
-    <label data-i18n="lblCmdEmpty">Ответ, если у зрителя ещё нет отметок</label>
-    <input id="ed-on-command-empty" type="text">
-  </div>
-
-  <details class="subbox" style="margin-bottom:14px">
-    <summary data-i18n="sumAdvanced">Расширенные настройки (свой Client ID)</summary>
-    <div class="field" style="margin-bottom:4px">
-      <label data-i18n="lblClientId">Свой Twitch Client ID (необязательно)</label>
-      <input id="ed-client-id" type="text">
-      <div class="hint" data-i18n="hintClientId">
-        Оставь поле пустым, чтобы использовать встроенный общий Client ID. При изменении значения текущая сессия Twitch завершится.
-      </div>
-    </div>
-  </details>
-
-  <div class="row">
-    <button id="save-settings" data-i18n="btnSave">Сохранить настройки</button>
-    <button id="reset-all" class="danger" data-i18n="btnResetAll">Сбросить всё по умолчанию</button>
-    <span id="save-ok" class="hint" style="color:#7ae582"></span>
-  </div>
-
-  <h2 data-i18n="hUsers">Зрители</h2>
-  <table>
-    <thead>
-      <tr>
-        <th data-i18n="thName">Ник</th>
-        <th data-i18n="thStamps">Штампы</th>
-        <th data-i18n="thCompleted">Собрано карточек</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody id="users"></tbody>
-  </table>
-
-  <h2 data-i18n="hBackup">Бэкап зрителей</h2>
-  <textarea id="backup" placeholder="JSON со счётчиками"></textarea>
-  <div class="row" style="margin-top:6px">
-    <button id="export" data-i18n="btnExport">Экспорт в поле</button>
-    <button id="import" class="danger" data-i18n="btnImport">Импорт из поля (заменит всё)</button>
+    <button type="button" id="reset-all" class="danger small" data-i18n="btnResetShort">Сброс</button>
   </div>
 
   <div class="footer-bar">
     <div class="row">
-      <span id="version-label">v2.0.0</span>
+      <span id="version-label">v2.1.0</span>
       <span id="leader-badge" class="leader-pill">○ Ожидание моста</span>
     </div>
     <button type="button" id="btn-reload-overlay" class="secondary small" data-i18n="btnReloadOverlay">↻ Обновить оверлей</button>
@@ -377,24 +657,28 @@
     </div>
   </div>
 
-  <script src="config.js?v=2.0.0"></script>
-  <script src="js/store.js?v=2.0.0"></script>
-  <script src="js/media.js?v=2.0.0"></script>
-  <script src="js/sound.js?v=2.0.0"></script>
-  <script src="js/auth.js?v=2.0.0"></script>
-  <script src="js/eventsub.js?v=2.0.0"></script>
-  <script src="js/controller.js?v=2.0.0"></script>
-  <script src="js/qrcode.js?v=2.0.0"></script>
+  <script src="config.js?v=2.1.0"></script>
+  <script src="js/store.js?v=2.1.0"></script>
+  <script src="js/media.js?v=2.1.0"></script>
+  <script src="js/sound.js?v=2.1.0"></script>
+  <script src="js/auth.js?v=2.1.0"></script>
+  <script src="js/eventsub.js?v=2.1.0"></script>
+  <script src="js/controller.js?v=2.1.0"></script>
+  <script src="js/qrcode.js?v=2.1.0"></script>
   <script>
     const { store, media, sound, auth, controller, qrcode } = window.LC;
     const cfg = window.LC_CONFIG;
-    const total = cfg.totalStamps;
     const $ = (id) => document.getElementById(id);
 
     const I18N = {
       ru: {
         pageTitle: 'Loyalty Card — панель',
         statusIdle: 'Оверлей ещё не запускался',
+        tabTwitch: 'Twitch',
+        tabDesign: 'Дизайн',
+        tabSounds: 'Звуки',
+        tabChat: 'Чат',
+        tabUsers: 'Зрители',
         hTwitch: 'Подключение Twitch',
         twitchDesc: 'Авторизация происходит здесь — на самом стриме код активации больше не появится.',
         btnConnect: 'Подключить Twitch',
@@ -426,18 +710,21 @@
         rewardErr403: 'Twitch отклонил запрос (403): убедись, что у канала есть Компаньон/Партнёр и выданы права на управление наградами.',
         rewardErr400: 'Twitch не создал награду (возможно, такое название уже существует).',
         rewardErrLoad: (st) => `Не удалось загрузить список наград (${st}). Можно ввести название вручную.`,
-        rewardErrLoad403: 'Баллы канала недоступны для этого аккаунта (нужен Компаньон или Партнёр Twitch).',
+        rewardErrLoad403: 'Баллы канала недоступны (нужен Компаньон/Партнёр). Можно включить режим через чат во вкладке «Чат».',
         rewardLoading: 'Загружаю награды…',
-        rewardCount: (n) => `Найдено наград: ${n}.`,
         authExpired: 'Срок действия кода истёк — нажми «Подключить Twitch» ещё раз.',
         authDenied: 'Авторизация отклонена.',
         authErrPrefix: 'Ошибка авторизации: ',
         confirmLogout: 'Отключить текущий аккаунт Twitch?',
         hTest: 'Тестовый штамп',
         btnStamp: 'Поставить',
-        hEditor: 'Редактор карточки',
+        sumAdvanced: 'Расширенные настройки (свой Client ID)',
+        lblClientId: 'Свой Twitch Client ID (необязательно)',
+        phClientId: (def) => (def ? `По умолчанию: встроенный (${def.slice(0, 6)}…)` : 'Вставь свой Client ID'),
+        hintClientId: 'Оставь поле пустым, чтобы использовать встроенный общий Client ID. При изменении значения текущая сессия Twitch завершится.',
         lblTitle: 'Название карточки (заголовок)',
         lblFooter: 'Текст внизу карточки',
+        lblCompleteText: 'Текст при заполнении карточки (баннер)',
         lblFont: 'Шрифт текста',
         fontMontserrat: 'Montserrat (тонкий, элегантный)',
         fontRaleway: 'Raleway (изящный, строгий)',
@@ -447,6 +734,16 @@
         fontRubik: 'Rubik (аккуратный, геометричный)',
         lblColor: 'Цвет текста',
         btnReset: 'Сброс',
+        lblSlots: 'Число слотов',
+        lblPosition: 'Позиция в эфире',
+        posCenter: 'Центр',
+        posBL: 'Снизу слева',
+        posBC: 'Снизу по центру',
+        posBR: 'Снизу справа',
+        posTL: 'Сверху слева',
+        posTC: 'Сверху по центру',
+        posTR: 'Сверху справа',
+        lblScale: 'Масштаб:',
         lblCardBg: 'Фон карточки (готовая тема или своё изображение до 10 МБ, автосжатие)',
         cardPastel: 'Пастельная',
         cardWater: 'Водная',
@@ -462,7 +759,14 @@
         stampX: 'Крестик (X)',
         lblBadge: 'Значок в углу вместо Twitch (квадрат 1:1, от 64×64 px, автосжатие до 512×512)',
         btnRestoreTwitch: 'Вернуть Twitch',
-        hSounds: 'Звуки',
+        tiersShort: [
+          [1, 'normal', 'Обычн.'],
+          [2, 'bronze', 'Бронза'],
+          [5, 'silver', 'Серебро'],
+          [10, 'gold', 'Золото'],
+          [15, 'diamond', 'Алмаз'],
+        ],
+        btnBannerToggle: 'Баннер',
         lblVolume: 'Громкость:',
         lblSoundStamp: 'Звук печати (готовый или свой MP3/OGG/WAV до 3 МБ)',
         sndStamp: 'Печать',
@@ -474,32 +778,53 @@
         sndFanfare: 'Фанфары',
         sndFirework: 'Фейерверк',
         sndCannon: 'Пушечный выстрел',
-        hChat: 'Чат и команды',
         chatVars: 'Переменные: <b>{name}</b> — ник, <b>{stamps}</b> — штампы, <b>{total}</b> — всего слотов, <b>{completed}</b> — собрано карточек, <b>{tier}</b> — уровень.',
-        chkChatEnabled: 'Включить уведомления и команду в чате Twitch',
+        chkChatEnabled: 'Включить уведомления и команды в чате Twitch',
         lblChatCmd: 'Команда в чате',
         lblChatCooldown: 'Кулдаун (сек.)',
-        chkNotifyStamp: 'Уведомление в чат при использовании награды',
+        chkShowCard: 'Показывать карточку на экране (кулдаун, сек.)',
+        chkNotifyStamp: 'Уведомление в чат при отметке',
         chkNotifyComplete: 'Уведомление в чат при заполнении карточки',
         lblCmdReply: (cmd) => `Ответ на команду ${cmd || '!card'}`,
         lblCmdEmpty: 'Ответ, если у зрителя ещё нет отметок',
-        sumAdvanced: 'Расширенные настройки (свой Client ID)',
-        lblClientId: 'Свой Twitch Client ID (необязательно)',
-        phClientId: (def) => (def ? `По умолчанию: встроенный (${def.slice(0, 6)}…)` : 'Вставь свой Client ID'),
-        hintClientId: 'Оставь поле пустым, чтобы использовать встроенный общий Client ID. При изменении значения текущая сессия Twitch завершится.',
-        btnSave: 'Сохранить настройки',
-        btnResetAll: 'Сбросить всё по умолчанию',
-        savedOk: 'Сохранено и применено!',
-        resetOk: 'Настройки сброшены по умолчанию',
-        hUsers: 'Зрители',
+        hNoAffiliate: 'Режим без Компаньона (триггеры через чат)',
+        chkCheckinEnabled: 'Отметка через команду в чате (без баллов канала)',
+        lblCheckinCmd: 'Команда отметки',
+        lblCheckinHours: 'Кулдаун (часов)',
+        lblCheckinCooldownMsg: 'Ответ при повторной попытке раньше времени',
+        chkModStamp: 'Команда модератора/стримера для выдачи штампа',
+        lblModStampCmd: 'Команда выдачи',
+        hintModStamp: 'Пример: !stamp @nickname — работает только у стримера и модераторов.',
+        phSearch: 'Поиск по нику…',
+        phAddViewer: 'Ник зрителя',
+        btnGrantOne: '+1 штамп',
+        usersStats: (count, totalCards) => `Зрителей: ${count} · Собрано карточек всего: ${totalCards}`,
         thName: 'Ник',
         thStamps: 'Штампы',
-        thCompleted: 'Собрано карточек',
-        hBackup: 'Бэкап зрителей',
+        thCompleted: 'Карты',
+        thActions: 'Действия',
+        titleGrant: 'Выдать +1 штамп с анимацией',
+        titlePreview: 'Показать карточку на стриме (без штампа)',
+        titleDelete: 'Удалить зрителя',
+        grantedToast: (name) => `Выдан штамп для ${name}`,
+        previewToast: (name) => `Показываем карточку: ${name}`,
+        hBackup: 'Бэкап и восстановление',
+        backupDesc: 'Полный бэкап сохраняет зрителей, все настройки дизайна/чата и загруженные картинки/звуки в один .json файл.',
+        btnDownloadBackup: '⬇ Скачать полный бэкап (.json)',
+        btnUploadBackup: '⬆ Загрузить из файла (.json)',
+        sumManualJson: 'Ручной JSON (только зрители)',
         phBackup: 'JSON со счётчиками',
         btnExport: 'Экспорт в поле',
         btnImport: 'Импорт из поля (заменит всё)',
+        backupDownloaded: 'Полный бэкап скачан!',
+        confirmRestoreFull: (n) => `Восстановить полный бэкап (настройки, медиа и зрители: ${n})? Текущие данные будут заменены.`,
+        restoreFullOk: (n) => `Бэкап восстановлен (зрителей: ${n})`,
         importOk: (n) => `Импортировано зрителей: ${n}`,
+        btnSave: 'Сохранить настройки',
+        btnResetShort: 'Сброс',
+        unsaved: 'Есть несохранённые',
+        savedOk: 'Сохранено и применено!',
+        resetOk: 'Настройки сброшены по умолчанию',
         errTooBig: (kb) => `Файл слишком большой (макс. ${kb} КБ).`,
         errSquare: (w, h) => `Изображение должно быть квадратным (1:1). Сейчас: ${w}×${h} px.`,
         errTooSmall: (w, h, min) => `Изображение слишком маленькое (${w}×${h} px). Нужно минимум ${min}×${min} px.`,
@@ -521,6 +846,11 @@
       en: {
         pageTitle: 'Loyalty Card — Admin Panel',
         statusIdle: 'Overlay has not started yet',
+        tabTwitch: 'Twitch',
+        tabDesign: 'Design',
+        tabSounds: 'Sounds',
+        tabChat: 'Chat',
+        tabUsers: 'Viewers',
         hTwitch: 'Twitch Connection',
         twitchDesc: 'Sign in right here — activation codes will never appear on your live stream.',
         btnConnect: 'Connect Twitch',
@@ -552,18 +882,21 @@
         rewardErr403: 'Twitch rejected the request (403): make sure the channel is Affiliate/Partner and reward permissions are granted.',
         rewardErr400: 'Could not create reward (a reward with that title may already exist).',
         rewardErrLoad: (st) => `Failed to load rewards (${st}). You can enter the title manually.`,
-        rewardErrLoad403: 'Channel Points are unavailable for this account (Affiliate or Partner required).',
+        rewardErrLoad403: 'Channel Points unavailable (Affiliate/Partner required). You can enable chat mode under the "Chat" tab.',
         rewardLoading: 'Loading rewards…',
-        rewardCount: (n) => `Rewards found: ${n}.`,
         authExpired: 'Code expired — click "Connect Twitch" to try again.',
         authDenied: 'Authorization was denied.',
         authErrPrefix: 'Auth error: ',
         confirmLogout: 'Disconnect the current Twitch account?',
         hTest: 'Test Stamp',
         btnStamp: 'Stamp',
-        hEditor: 'Card Editor',
+        sumAdvanced: 'Advanced settings (custom Client ID)',
+        lblClientId: 'Custom Twitch Client ID (optional)',
+        phClientId: (def) => (def ? `Default: built-in (${def.slice(0, 6)}…)` : 'Enter your Client ID'),
+        hintClientId: 'Leave blank to use the built-in shared Client ID. Changing it signs out your current Twitch session.',
         lblTitle: 'Card title (heading)',
         lblFooter: 'Footer text',
+        lblCompleteText: 'Card complete banner text',
         lblFont: 'Text font',
         fontMontserrat: 'Montserrat (sleek, elegant)',
         fontRaleway: 'Raleway (refined, crisp)',
@@ -573,6 +906,16 @@
         fontRubik: 'Rubik (clean, geometric)',
         lblColor: 'Text color',
         btnReset: 'Reset',
+        lblSlots: 'Slot count',
+        lblPosition: 'Screen position',
+        posCenter: 'Center',
+        posBL: 'Bottom left',
+        posBC: 'Bottom center',
+        posBR: 'Bottom right',
+        posTL: 'Top left',
+        posTC: 'Top center',
+        posTR: 'Top right',
+        lblScale: 'Scale:',
         lblCardBg: 'Card background (preset theme or custom image up to 10 MB, auto-compressed)',
         cardPastel: 'Pastel',
         cardWater: 'Water',
@@ -588,7 +931,14 @@
         stampX: 'Cross (X)',
         lblBadge: 'Corner badge instead of Twitch (1:1 square, min 64×64 px, auto-resized to 512×512)',
         btnRestoreTwitch: 'Restore Twitch',
-        hSounds: 'Sounds',
+        tiersShort: [
+          [1, 'normal', 'Normal'],
+          [2, 'bronze', 'Bronze'],
+          [5, 'silver', 'Silver'],
+          [10, 'gold', 'Gold'],
+          [15, 'diamond', 'Diamond'],
+        ],
+        btnBannerToggle: 'Banner',
         lblVolume: 'Volume:',
         lblSoundStamp: 'Stamp sound (preset or custom MP3/OGG/WAV up to 3 MB)',
         sndStamp: 'Stamp',
@@ -600,32 +950,53 @@
         sndFanfare: 'Fanfare',
         sndFirework: 'Firework',
         sndCannon: 'Cannon shot',
-        hChat: 'Chat & Commands',
         chatVars: 'Variables: <b>{name}</b> — username, <b>{stamps}</b> — stamps, <b>{total}</b> — total slots, <b>{completed}</b> — completed cards, <b>{tier}</b> — tier.',
-        chkChatEnabled: 'Enable Twitch chat notifications and command',
+        chkChatEnabled: 'Enable Twitch chat notifications and commands',
         lblChatCmd: 'Chat command',
         lblChatCooldown: 'Cooldown (sec)',
-        chkNotifyStamp: 'Chat notification on reward redemption',
+        chkShowCard: 'Show card on screen (cooldown, sec)',
+        chkNotifyStamp: 'Chat notification on check-in',
         chkNotifyComplete: 'Chat notification on card completion',
         lblCmdReply: (cmd) => `Reply to ${cmd || '!card'} command`,
         lblCmdEmpty: 'Reply when viewer has no stamps yet',
-        sumAdvanced: 'Advanced settings (custom Client ID)',
-        lblClientId: 'Custom Twitch Client ID (optional)',
-        phClientId: (def) => (def ? `Default: built-in (${def.slice(0, 6)}…)` : 'Enter your Client ID'),
-        hintClientId: 'Leave blank to use the built-in shared Client ID. Changing it signs out your current Twitch session.',
-        btnSave: 'Save settings',
-        btnResetAll: 'Reset all to defaults',
-        savedOk: 'Saved & applied!',
-        resetOk: 'Settings reset to defaults',
-        hUsers: 'Viewers',
+        hNoAffiliate: 'Non-Affiliate Mode (chat triggers)',
+        chkCheckinEnabled: 'Check-in via chat command (no Channel Points)',
+        lblCheckinCmd: 'Check-in command',
+        lblCheckinHours: 'Cooldown (hours)',
+        lblCheckinCooldownMsg: 'Reply when checking in too soon',
+        chkModStamp: 'Moderator/broadcaster manual stamp command',
+        lblModStampCmd: 'Grant command',
+        hintModStamp: 'Example: !stamp @nickname — only broadcaster and mods can use it.',
+        phSearch: 'Search username…',
+        phAddViewer: 'Viewer username',
+        btnGrantOne: '+1 stamp',
+        usersStats: (count, totalCards) => `Viewers: ${count} · Total completed cards: ${totalCards}`,
         thName: 'Username',
         thStamps: 'Stamps',
-        thCompleted: 'Completed cards',
-        hBackup: 'Viewers Backup',
+        thCompleted: 'Cards',
+        thActions: 'Actions',
+        titleGrant: 'Grant +1 stamp with animation',
+        titlePreview: 'Show card on stream (no stamp)',
+        titleDelete: 'Delete viewer',
+        grantedToast: (name) => `Stamp granted to ${name}`,
+        previewToast: (name) => `Showing card: ${name}`,
+        hBackup: 'Backup & Restore',
+        backupDesc: 'Full backup exports viewers, all design/chat settings, and uploaded images/sounds into a single .json file.',
+        btnDownloadBackup: '⬇ Download full backup (.json)',
+        btnUploadBackup: '⬆ Restore from file (.json)',
+        sumManualJson: 'Manual JSON (viewers only)',
         phBackup: 'Counters JSON',
         btnExport: 'Export to box',
         btnImport: 'Import from box (replaces all)',
+        backupDownloaded: 'Full backup downloaded!',
+        confirmRestoreFull: (n) => `Restore full backup (settings, media, and ${n} viewers)? Current data will be replaced.`,
+        restoreFullOk: (n) => `Backup restored (${n} viewers)`,
         importOk: (n) => `Imported viewers: ${n}`,
+        btnSave: 'Save settings',
+        btnResetShort: 'Reset',
+        unsaved: 'Unsaved changes',
+        savedOk: 'Saved & applied!',
+        resetOk: 'Settings reset to defaults',
         errTooBig: (kb) => `File is too large (max ${kb} KB).`,
         errSquare: (w, h) => `Image must be square (1:1). Current: ${w}×${h} px.`,
         errTooSmall: (w, h, min) => `Image is too small (${w}×${h} px). Minimum is ${min}×${min} px.`,
@@ -652,6 +1023,8 @@
       : ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
     const t = (key) => I18N[lang][key];
 
+    const defaultLpBadgeHtml = $('lp-badge').innerHTML;
+    let activeTab = localStorage.getItem('lc.adminTab') || 'twitch';
     let draft = store.settings();
     let currentUser = null;
     let loadedRewards = [];
@@ -659,11 +1032,35 @@
     let lastAuthUrl = 'https://www.twitch.tv/activate';
     let lastMediaRev = null;
     let leaderActive = false;
+    let lpCardNum = 1;
+    let lpShowBanner = false;
+    let dirty = false;
 
-    // Несохранённые медиафайлы (хранятся до нажатия «Сохранить настройки», затем пишутся в IndexedDB).
     const pendingMedia = {};
     const pendingDeleteMedia = new Set();
     const previewUrls = {};
+
+    function setDirty(flag) {
+      dirty = Boolean(flag);
+      $('dirty-dot').hidden = !dirty;
+    }
+
+    function switchTab(name) {
+      const valid = ['twitch', 'design', 'sounds', 'chat', 'users'];
+      activeTab = valid.includes(name) ? name : 'twitch';
+      localStorage.setItem('lc.adminTab', activeTab);
+      document.querySelectorAll('#tabs .tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === activeTab);
+      });
+      valid.forEach((v) => {
+        $('tab-' + v).hidden = v !== activeTab;
+      });
+      $('save-bar').hidden = activeTab === 'users';
+      if (activeTab === 'design') updateLivePreview();
+    }
+    document.querySelectorAll('#tabs .tab-btn').forEach((b) => {
+      b.onclick = () => switchTab(b.dataset.tab);
+    });
 
     function setPreviewUrl(key, blob) {
       if (previewUrls[key]) {
@@ -675,7 +1072,6 @@
       previewUrls[key] = url;
       return url;
     }
-
     function clearPendingKey(key) {
       delete pendingMedia[key];
       if (previewUrls[key]) {
@@ -683,7 +1079,6 @@
         delete previewUrls[key];
       }
     }
-
     function clearAllPending() {
       for (const k of Object.keys(pendingMedia)) delete pendingMedia[k];
       for (const k of Object.keys(previewUrls)) {
@@ -693,7 +1088,7 @@
       pendingDeleteMedia.clear();
     }
 
-    // Всплывающие уведомления вместо нативных диалогов.
+    // Toast & custom modal
     function toast(msg, type = 'info') {
       const wrap = $('toast-wrap');
       const el = document.createElement('div');
@@ -705,35 +1100,30 @@
       setTimeout(remove, type === 'err' ? 4800 : 3000);
     }
 
-    // Кастомное окно подтверждения вместо нативного диалога, который часто блокируется в док-панелях OBS.
-    let confirmResolve = null;
-    function closeConfirmModal(result) {
+    let modalResolver = null;
+    function closeModal(result) {
       $('confirm-modal').hidden = true;
-      if (confirmResolve) {
-        const res = confirmResolve;
-        confirmResolve = null;
+      if (modalResolver) {
+        const res = modalResolver;
+        modalResolver = null;
         res(result);
       }
     }
     function uiConfirm(message, opts = {}) {
-      if (confirmResolve) closeConfirmModal(false);
+      if (modalResolver) closeModal(false);
       $('confirm-msg').textContent = message;
       $('confirm-cancel').textContent = opts.cancelText || t('btnCancel');
       $('confirm-ok').textContent = opts.okText || t('btnOk');
       $('confirm-ok').className = opts.danger === false ? 'small' : 'danger small';
       $('confirm-modal').hidden = false;
       $('confirm-cancel').focus();
-      return new Promise((resolve) => {
-        confirmResolve = resolve;
-      });
+      return new Promise((resolve) => { modalResolver = resolve; });
     }
-    $('confirm-cancel').onclick = () => closeConfirmModal(false);
-    $('confirm-ok').onclick = () => closeConfirmModal(true);
-    $('confirm-modal').onclick = (e) => {
-      if (e.target === $('confirm-modal')) closeConfirmModal(false);
-    };
+    $('confirm-cancel').onclick = () => closeModal(false);
+    $('confirm-ok').onclick = () => closeModal(true);
+    $('confirm-modal').onclick = (e) => { if (e.target === $('confirm-modal')) closeModal(false); };
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !$('confirm-modal').hidden) closeConfirmModal(false);
+      if (e.key === 'Escape' && !$('confirm-modal').hidden) closeModal(false);
     });
 
     async function copyText(text, btn) {
@@ -761,6 +1151,100 @@
       }
     }
 
+    function currentTotalStamps() {
+      return Math.max(1, Math.min(20, parseInt($('ed-total-stamps').value, 10) || cfg.totalStamps || 10));
+    }
+
+    function buildLpChips() {
+      const box = $('lp-tier-chips');
+      const chips = t('tiersShort').map(([minCard, , label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (lpCardNum === minCard ? ' active' : '');
+        b.textContent = label;
+        b.onclick = () => {
+          lpCardNum = minCard;
+          updateLivePreview();
+          buildLpChips();
+        };
+        return b;
+      });
+      const bannerBtn = document.createElement('button');
+      bannerBtn.type = 'button';
+      bannerBtn.className = 'chip' + (lpShowBanner ? ' active' : '');
+      bannerBtn.textContent = t('btnBannerToggle');
+      bannerBtn.onclick = () => {
+        lpShowBanner = !lpShowBanner;
+        updateLivePreview();
+        buildLpChips();
+      };
+      chips.push(bannerBtn);
+      box.replaceChildren(...chips);
+    }
+
+    function updateLivePreview() {
+      const tiers = cfg.tiers || [{ id: 'normal', name: 'Normal', minCard: 1 }];
+      let tierIdx = 0;
+      for (let i = 0; i < tiers.length; i++) {
+        if (lpCardNum >= tiers[i].minCard) tierIdx = i;
+      }
+      const curTier = tiers[tierIdx];
+      const prevTier = tierIdx > 0 ? tiers[tierIdx - 1] : null;
+
+      const wrap = $('lp-wrap');
+      const totalN = currentTotalStamps();
+      const slots = window.LC.computeSlots(totalN);
+      const stampSize = window.LC.stampSizeFor(totalN);
+
+      wrap.style.setProperty('--lp-font', $('ed-font').value || cfg.texts.font);
+      wrap.style.setProperty('--lp-color', $('ed-color').value || cfg.texts.color);
+      wrap.style.setProperty('--lp-stamp', stampSize + '%');
+
+      $('lp-rim').className = 'tier-' + curTier.id;
+      if (prevTier) {
+        $('lp-prev').hidden = false;
+        $('lp-prev').className = 'tier-' + prevTier.id;
+      } else {
+        $('lp-prev').hidden = true;
+      }
+
+      $('lp-bg').src = $('prev-card').getAttribute('src') || cfg.card.image;
+      $('lp-title').textContent = $('ed-title').value;
+      $('lp-footer').textContent = $('ed-footer').value;
+      $('lp-banner').textContent = $('ed-complete-text').value || cfg.texts.complete;
+      $('lp-banner').hidden = !lpShowBanner;
+
+      const badgeEl = $('lp-badge');
+      const badgeSrc = $('prev-badge').getAttribute('src');
+      if (badgeSrc && $('prev-badge').style.visibility !== 'hidden') {
+        const img = document.createElement('img');
+        img.src = badgeSrc;
+        badgeEl.replaceChildren(img);
+      } else {
+        badgeEl.innerHTML = defaultLpBadgeHtml;
+      }
+
+      const stampSrc = $('prev-stamp').getAttribute('src') || cfg.stamp.image;
+      const slotsBox = $('lp-slots');
+      const filled = Math.max(1, Math.min(totalN - 1, Math.ceil(totalN * 0.4)));
+      slotsBox.replaceChildren(
+        ...slots.map((pos, i) => {
+          const slot = document.createElement('div');
+          slot.className = 'lp-slot';
+          slot.style.left = pos.x + '%';
+          slot.style.top = pos.y + '%';
+          if (i < filled) {
+            const img = document.createElement('img');
+            img.src = stampSrc;
+            const tilt = ((i * 37) % 31) - 15;
+            img.style.transform = `rotate(${tilt}deg)`;
+            slot.append(img);
+          }
+          return slot;
+        })
+      );
+    }
+
     function updateCmdLabel() {
       const cmd = ($('ed-chat-command').value || cfg.chat.command || '!card').trim();
       $('lbl-cmd-reply').textContent = t('lblCmdReply')(cmd);
@@ -783,13 +1267,18 @@
       });
       $('chat-vars-hint').innerHTML = t('chatVars');
       $('backup').placeholder = t('phBackup');
+      $('user-search').placeholder = t('phSearch');
+      $('add-viewer-name').placeholder = t('phAddViewer');
       $('ed-client-id').placeholder = t('phClientId')(cfg.clientId);
       $('ed-reward-title').placeholder = t('defaultRewardTitle');
-      $('version-label').textContent = 'v' + (window.LC_VERSION || '2.0.0');
+      $('version-label').textContent = 'v' + (window.LC_VERSION || '2.1.0');
+      buildLpChips();
       renderLeaderBadge();
       updateCmdLabel();
       renderRewardOptions();
       renderStatus();
+      renderUsers();
+      updateLivePreview();
     }
 
     $('lang-ru').onclick = () => { lang = 'ru'; localStorage.setItem('lc.lang', 'ru'); applyLang(); };
@@ -964,7 +1453,7 @@
           $('auth-link').href = lastAuthUrl;
           $('auth-link').textContent = lastAuthUrl.replace(/^https?:\/\/(www\.)?/, '').split('?')[0];
           try {
-            $('auth-qr').innerHTML = qrcode.toSvg(lastAuthUrl, 152);
+            $('auth-qr').innerHTML = qrcode.toSvg(lastAuthUrl, 148);
           } catch {
             $('auth-qr').textContent = '';
           }
@@ -1017,6 +1506,7 @@
       if (val === '__manual__') {
         $('ed-reward-title-wrap').hidden = false;
         draft.rewardId = '';
+        setDirty(true);
         return;
       }
       const rw = loadedRewards.find((r) => r.id === val);
@@ -1046,11 +1536,7 @@
         return;
       }
 
-      const payload = {
-        title,
-        cost,
-        should_redemptions_skip_request_queue: skipQueue,
-      };
+      const payload = { title, cost, should_redemptions_skip_request_queue: skipQueue };
       if (limit > 0) {
         payload.is_max_per_user_per_stream_enabled = true;
         payload.max_per_user_per_stream = limit;
@@ -1095,8 +1581,17 @@
 
       $('ed-title').value = draft.title !== undefined ? draft.title : cfg.texts.title;
       $('ed-footer').value = draft.footer !== undefined ? draft.footer : cfg.texts.footer;
+      $('ed-complete-text').value = draft.completeText !== undefined ? draft.completeText : cfg.texts.complete;
       $('ed-font').value = draft.fontFamily || cfg.texts.font || '"Montserrat", sans-serif';
       $('ed-color').value = draft.textColor || cfg.texts.color || '#594a9c';
+
+      const totalVal = String(Math.max(1, parseInt(draft.totalStamps, 10) || cfg.totalStamps || 10));
+      syncSelect($('ed-total-stamps'), totalVal, '10');
+      $('ed-total-stamps').value = [...$('ed-total-stamps').options].some((o) => o.value === totalVal) ? totalVal : '10';
+      $('ed-card-position').value = draft.cardPosition || cfg.card.position || 'center';
+      const scaleVal = Math.min(1.3, Math.max(0.5, Number(draft.cardScale) || cfg.card.scale || 1));
+      $('ed-card-scale').value = scaleVal;
+      $('scale-label').textContent = Math.round(scaleVal * 100) + '%';
 
       const cardVal = draft.cardImage || cfg.card.image;
       syncSelect($('preset-card'), cardVal, cfg.card.image);
@@ -1122,6 +1617,8 @@
       $('ed-chat-enabled').checked = draft.chatEnabled !== undefined ? !!draft.chatEnabled : (cfg.chat.enabled !== false);
       $('ed-chat-command').value = draft.chatCommand !== undefined ? draft.chatCommand : cfg.chat.command;
       $('ed-chat-cooldown').value = draft.chatCooldown !== undefined ? draft.chatCooldown : cfg.chat.cooldownSec;
+      $('ed-chat-show-card').checked = draft.showCardOnCommand !== undefined ? !!draft.showCardOnCommand : !!cfg.chat.showCardOnCommand;
+      $('ed-chat-show-cd').value = draft.showCardCooldownSec !== undefined ? draft.showCardCooldownSec : (cfg.chat.showCardCooldownSec || 15);
       $('ed-notify-stamp').checked = draft.notifyStamp !== undefined ? draft.notifyStamp : true;
       $('ed-on-stamp').value = draft.onStamp !== undefined ? draft.onStamp : cfg.chat.onStamp;
       $('ed-notify-complete').checked = draft.notifyComplete !== undefined ? draft.notifyComplete : true;
@@ -1129,15 +1626,56 @@
       $('ed-on-command').value = draft.onCommand !== undefined ? draft.onCommand : cfg.chat.onCommand;
       $('ed-on-command-empty').value = draft.onCommandEmpty !== undefined ? draft.onCommandEmpty : cfg.chat.onCommandEmpty;
 
+      $('ed-checkin-enabled').checked = draft.checkinEnabled !== undefined ? !!draft.checkinEnabled : !!cfg.chat.checkinEnabled;
+      $('ed-checkin-command').value = draft.checkinCommand !== undefined ? draft.checkinCommand : cfg.chat.checkinCommand;
+      $('ed-checkin-hours').value = draft.checkinCooldownHours !== undefined ? draft.checkinCooldownHours : cfg.chat.checkinCooldownHours;
+      $('ed-checkin-cooldown-msg').value = draft.onCheckinCooldown !== undefined ? draft.onCheckinCooldown : cfg.chat.onCheckinCooldown;
+      $('ed-mod-stamp-enabled').checked = draft.modStampEnabled !== undefined ? !!draft.modStampEnabled : !!cfg.chat.modStampEnabled;
+      $('ed-mod-stamp-command').value = draft.modStampCommand !== undefined ? draft.modStampCommand : cfg.chat.modStampCommand;
+
       $('ed-client-id').value = draft.clientId || '';
       updateCmdLabel();
       renderRewardOptions();
+      updateLivePreview();
+      setDirty(false);
     }
 
-    $('ed-chat-command').oninput = updateCmdLabel;
-    $('reset-color').onclick = () => { $('ed-color').value = cfg.texts.color || '#594a9c'; };
+    // Live updates for preview + dirty indicator
+    ['ed-title', 'ed-footer', 'ed-complete-text'].forEach((id) => {
+      $(id).oninput = () => { setDirty(true); updateLivePreview(); };
+    });
+    ['ed-font', 'ed-color', 'ed-total-stamps'].forEach((id) => {
+      $(id).onchange = () => { setDirty(true); updateLivePreview(); };
+      $(id).oninput = () => { setDirty(true); updateLivePreview(); };
+    });
+    $('ed-card-position').onchange = () => setDirty(true);
+    $('ed-card-scale').oninput = () => {
+      $('scale-label').textContent = Math.round(parseFloat($('ed-card-scale').value) * 100) + '%';
+      setDirty(true);
+    };
+    $('ed-volume').oninput = () => {
+      $('vol-label').textContent = Math.round(parseFloat($('ed-volume').value) * 100) + '%';
+      setDirty(true);
+    };
+    $('ed-chat-command').oninput = () => { updateCmdLabel(); setDirty(true); };
+    [
+      'ed-reward-title', 'ed-client-id', 'ed-chat-enabled', 'ed-chat-cooldown',
+      'ed-chat-show-card', 'ed-chat-show-cd', 'ed-notify-stamp', 'ed-on-stamp',
+      'ed-notify-complete', 'ed-on-complete', 'ed-on-command', 'ed-on-command-empty',
+      'ed-checkin-enabled', 'ed-checkin-command', 'ed-checkin-hours', 'ed-checkin-cooldown-msg',
+      'ed-mod-stamp-enabled', 'ed-mod-stamp-command',
+    ].forEach((id) => {
+      $(id).addEventListener('input', () => setDirty(true));
+      $(id).addEventListener('change', () => setDirty(true));
+    });
 
-    $('preset-card').onchange = async () => {
+    $('reset-color').onclick = () => {
+      $('ed-color').value = cfg.texts.color || '#594a9c';
+      setDirty(true);
+      updateLivePreview();
+    };
+
+    $('preset-card').onchange = () => {
       const v = $('preset-card').value;
       if (v === '__custom__') return $('file-card').click();
       clearPendingKey('cardImage');
@@ -1146,6 +1684,8 @@
       $('prev-card').src = v;
       $('file-card').value = '';
       $('err-card').textContent = '';
+      setDirty(true);
+      updateLivePreview();
     };
     $('file-card').onchange = async (e) => {
       $('err-card').textContent = '';
@@ -1153,17 +1693,16 @@
       if (!file) return;
       try {
         const res = await media.compressImage(file, {
-          square: false,
-          maxW: 1400,
-          maxH: 900,
-          maxRawBytes: 10 * 1024 * 1024,
-          maxGifBytes: 5 * 1024 * 1024,
+          square: false, maxW: 1400, maxH: 900,
+          maxRawBytes: 10 * 1024 * 1024, maxGifBytes: 5 * 1024 * 1024,
         });
         pendingMedia.cardImage = res.blob;
         pendingDeleteMedia.delete('cardImage');
         draft.cardImage = media.refForKey('cardImage');
         $('prev-card').src = setPreviewUrl('cardImage', res.blob);
         $('preset-card').value = '__custom__';
+        setDirty(true);
+        updateLivePreview();
       } catch (err) {
         $('err-card').textContent = imageErrText(err);
       }
@@ -1178,6 +1717,8 @@
       $('prev-stamp').src = v;
       $('file-stamp').value = '';
       $('err-stamp').textContent = '';
+      setDirty(true);
+      updateLivePreview();
     };
     $('file-stamp').onchange = async (e) => {
       $('err-stamp').textContent = '';
@@ -1185,17 +1726,16 @@
       if (!file) return;
       try {
         const res = await media.compressImage(file, {
-          square: true,
-          minPx: 64,
-          maxPx: 512,
-          maxRawBytes: 5 * 1024 * 1024,
-          maxGifBytes: 2 * 1024 * 1024,
+          square: true, minPx: 64, maxPx: 512,
+          maxRawBytes: 5 * 1024 * 1024, maxGifBytes: 2 * 1024 * 1024,
         });
         pendingMedia.stampImage = res.blob;
         pendingDeleteMedia.delete('stampImage');
         draft.stampImage = media.refForKey('stampImage');
         $('prev-stamp').src = setPreviewUrl('stampImage', res.blob);
         $('preset-stamp').value = '__custom__';
+        setDirty(true);
+        updateLivePreview();
       } catch (err) {
         $('err-stamp').textContent = imageErrText(err);
       }
@@ -1207,17 +1747,16 @@
       if (!file) return;
       try {
         const res = await media.compressImage(file, {
-          square: true,
-          minPx: 64,
-          maxPx: 512,
-          maxRawBytes: 5 * 1024 * 1024,
-          maxGifBytes: 2 * 1024 * 1024,
+          square: true, minPx: 64, maxPx: 512,
+          maxRawBytes: 5 * 1024 * 1024, maxGifBytes: 2 * 1024 * 1024,
         });
         pendingMedia.badgeImage = res.blob;
         pendingDeleteMedia.delete('badgeImage');
         draft.badgeImage = media.refForKey('badgeImage');
         $('prev-badge').src = setPreviewUrl('badgeImage', res.blob);
         $('prev-badge').style.visibility = 'visible';
+        setDirty(true);
+        updateLivePreview();
       } catch (err) {
         $('err-badge').textContent = imageErrText(err);
       }
@@ -1230,10 +1769,8 @@
       $('err-badge').textContent = '';
       $('prev-badge').src = '';
       $('prev-badge').style.visibility = 'hidden';
-    };
-
-    $('ed-volume').oninput = () => {
-      $('vol-label').textContent = Math.round(parseFloat($('ed-volume').value) * 100) + '%';
+      setDirty(true);
+      updateLivePreview();
     };
 
     function selectAudioFile(file, key, selectEl, errEl) {
@@ -1249,14 +1786,13 @@
       draft[key] = media.refForKey(key);
       setPreviewUrl(key, file);
       selectEl.value = '__custom__';
+      setDirty(true);
     }
 
     async function previewAudio(key, fallback) {
       const vol = parseFloat($('ed-volume').value);
       let url = previewUrls[key];
-      if (!url) {
-        url = await media.resolveUrl(draft[key] || fallback);
-      }
+      if (!url) url = await media.resolveUrl(draft[key] || fallback);
       sound.play(url || fallback, vol, key === 'soundComplete' ? 'fanfare' : 'stamp');
     }
 
@@ -1268,6 +1804,7 @@
       draft.soundStamp = v;
       $('file-sound-stamp').value = '';
       $('err-sound-stamp').textContent = '';
+      setDirty(true);
     };
     $('file-sound-stamp').onchange = (e) =>
       selectAudioFile(e.target.files[0], 'soundStamp', $('preset-sound-stamp'), $('err-sound-stamp'));
@@ -1281,6 +1818,7 @@
       draft.soundComplete = v;
       $('file-sound-complete').value = '';
       $('err-sound-complete').textContent = '';
+      setDirty(true);
     };
     $('file-sound-complete').onchange = (e) =>
       selectAudioFile(e.target.files[0], 'soundComplete', $('preset-sound-complete'), $('err-sound-complete'));
@@ -1325,18 +1863,32 @@
 
         draft.title = $('ed-title').value;
         draft.footer = $('ed-footer').value;
+        draft.completeText = $('ed-complete-text').value;
         draft.fontFamily = $('ed-font').value;
         draft.textColor = $('ed-color').value;
+        draft.totalStamps = currentTotalStamps();
+        draft.cardPosition = $('ed-card-position').value || 'center';
+        draft.cardScale = Math.min(1.3, Math.max(0.5, parseFloat($('ed-card-scale').value) || 1));
+
         draft.soundVolume = parseFloat($('ed-volume').value);
         draft.chatEnabled = $('ed-chat-enabled').checked;
         draft.chatCommand = $('ed-chat-command').value.trim();
         draft.chatCooldown = Math.max(0, parseInt($('ed-chat-cooldown').value, 10) || 0);
+        draft.showCardOnCommand = $('ed-chat-show-card').checked;
+        draft.showCardCooldownSec = Math.max(0, parseInt($('ed-chat-show-cd').value, 10) || 0);
         draft.notifyStamp = $('ed-notify-stamp').checked;
         draft.onStamp = $('ed-on-stamp').value;
         draft.notifyComplete = $('ed-notify-complete').checked;
         draft.onComplete = $('ed-on-complete').value;
         draft.onCommand = $('ed-on-command').value;
         draft.onCommandEmpty = $('ed-on-command-empty').value;
+
+        draft.checkinEnabled = $('ed-checkin-enabled').checked;
+        draft.checkinCommand = $('ed-checkin-command').value.trim();
+        draft.checkinCooldownHours = Math.max(0, Number($('ed-checkin-hours').value) || 0);
+        draft.onCheckinCooldown = $('ed-checkin-cooldown-msg').value;
+        draft.modStampEnabled = $('ed-mod-stamp-enabled').checked;
+        draft.modStampCommand = $('ed-mod-stamp-command').value.trim();
 
         if (nextCustomClientId) draft.clientId = nextCustomClientId;
         else delete draft.clientId;
@@ -1354,6 +1906,7 @@
         } else {
           await loadEditor();
         }
+        renderUsers();
         $('save-ok').textContent = t('savedOk');
         toast(t('savedOk'), 'ok');
         setTimeout(() => ($('save-ok').textContent = ''), 2500);
@@ -1369,8 +1922,7 @@
       const prevClientId = auth.getClientId();
       clearAllPending();
       await media.clearAll();
-      const resetState = { mediaRev: Date.now() };
-      store.saveSettings(resetState);
+      store.saveSettings({ mediaRev: Date.now() });
       await loadEditor();
       controller.notifySettingsChanged();
       if (auth.getClientId() !== prevClientId) {
@@ -1380,6 +1932,7 @@
         renderAuthState();
         controller.notifyAuthChanged();
       }
+      renderUsers();
       toast(t('resetOk'), 'ok');
     };
 
@@ -1396,7 +1949,14 @@
 
     function renderUsers() {
       const users = store.users();
-      const rows = Object.entries(users)
+      const totalSlots = currentTotalStamps();
+      const q = ($('user-search').value || '').trim().toLowerCase();
+      const allEntries = Object.entries(users);
+      const totalCards = allEntries.reduce((acc, [, u]) => acc + (u.completed | 0), 0);
+      $('users-stats').textContent = t('usersStats')(allEntries.length, totalCards);
+
+      const rows = allEntries
+        .filter(([id, u]) => !q || String(u.name || '').toLowerCase().includes(q) || id.toLowerCase().includes(q))
         .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0))
         .map(([id, u]) => {
           const tr = document.createElement('tr');
@@ -1408,12 +1968,12 @@
           const stamps = document.createElement('input');
           stamps.type = 'number';
           stamps.min = 0;
-          stamps.max = total - 1;
+          stamps.max = Math.max(0, totalSlots - 1);
           stamps.value = u.stamps;
           stamps.onchange = () => {
             const all = store.users();
             if (!all[id]) return;
-            all[id].stamps = Math.min(Math.max(parseInt(stamps.value, 10) || 0, 0), total - 1);
+            all[id].stamps = Math.min(Math.max(parseInt(stamps.value, 10) || 0, 0), Math.max(0, totalSlots - 1));
             store.saveUsers(all);
             controller.notifyUsersChanged();
             renderUsers();
@@ -1432,10 +1992,37 @@
             renderUsers();
           };
 
-          const del = document.createElement('button');
-          del.className = 'danger';
-          del.textContent = '×';
-          del.onclick = async () => {
+          const actionsTd = document.createElement('td');
+          actionsTd.className = 'actions';
+          const actRow = document.createElement('div');
+          actRow.className = 'row';
+
+          const plusBtn = document.createElement('button');
+          plusBtn.type = 'button';
+          plusBtn.className = 'icon-btn';
+          plusBtn.textContent = '+1';
+          plusBtn.title = t('titleGrant');
+          plusBtn.onclick = () => {
+            controller.grantStamp(id, u.name, false);
+            toast(t('grantedToast')(u.name), 'ok');
+          };
+
+          const viewBtn = document.createElement('button');
+          viewBtn.type = 'button';
+          viewBtn.className = 'secondary icon-btn';
+          viewBtn.textContent = '👁';
+          viewBtn.title = t('titlePreview');
+          viewBtn.onclick = () => {
+            controller.previewCard(id, u.name);
+            toast(t('previewToast')(u.name), 'info');
+          };
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'danger icon-btn';
+          delBtn.textContent = '×';
+          delBtn.title = t('titleDelete');
+          delBtn.onclick = async () => {
             if (!(await uiConfirm(t('confirmDelete')(u.name), { danger: true }))) return;
             const all = store.users();
             delete all[id];
@@ -1444,21 +2031,119 @@
             renderUsers();
           };
 
-          const cells = [name, stamps, completed, del].map((c) => {
+          actRow.append(plusBtn, viewBtn, delBtn);
+          actionsTd.append(actRow);
+
+          const cells = [name, stamps, completed].map((c) => {
             if (c.tagName === 'TD') return c;
             const td = document.createElement('td');
             td.append(c);
             return td;
           });
-          tr.append(...cells);
+          tr.append(...cells, actionsTd);
           return tr;
         });
       $('users').replaceChildren(...rows);
     }
 
+    $('user-search').oninput = renderUsers;
+
+    $('add-viewer-form').onsubmit = (e) => {
+      e.preventDefault();
+      const raw = $('add-viewer-name').value.trim();
+      if (!raw) return;
+      const lower = raw.toLowerCase();
+      const users = store.users();
+      let targetId = 'manual:' + lower;
+      let targetName = raw;
+      for (const [id, u] of Object.entries(users)) {
+        if (u && String(u.name || '').toLowerCase() === lower) {
+          targetId = id;
+          targetName = u.name;
+          break;
+        }
+      }
+      controller.grantStamp(targetId, targetName, false);
+      $('add-viewer-name').value = '';
+      toast(t('grantedToast')(targetName), 'ok');
+    };
+
     $('test').onsubmit = (e) => {
       e.preventDefault();
       controller.triggerTestStamp($('test-name').value.trim());
+    };
+
+    // Full JSON file backup / restore
+    $('btn-download-backup').onclick = async () => {
+      const payload = {
+        format: 'twitch-loyalty-card-backup',
+        version: window.LC_VERSION || '2.1.0',
+        exportedAt: new Date().toISOString(),
+        users: store.users(),
+        settings: store.settings(),
+        media: await media.exportAllAsDataUrls(),
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `twitch-loyalty-card-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(t('backupDownloaded'), 'ok');
+    };
+
+    $('btn-upload-backup').onclick = () => {
+      $('file-backup').value = '';
+      $('file-backup').click();
+    };
+
+    $('file-backup').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      let data;
+      try {
+        data = JSON.parse(await file.text());
+      } catch {
+        return toast(t('errNotJson'), 'err');
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return toast(t('errBadFormat'), 'err');
+      }
+
+      if (data.format === 'twitch-loyalty-card-backup' || (data.users && data.settings)) {
+        const usersObj = (data.users && typeof data.users === 'object' && !Array.isArray(data.users)) ? data.users : {};
+        const count = Object.keys(usersObj).length;
+        if (!(await uiConfirm(t('confirmRestoreFull')(count), { danger: true }))) return;
+
+        await media.clearAll();
+        const nextSettings = (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings))
+          ? { ...data.settings }
+          : {};
+        if (data.media && typeof data.media === 'object') {
+          const refs = await media.importFromDataUrls(data.media);
+          Object.assign(nextSettings, refs);
+        }
+        nextSettings.mediaRev = Date.now();
+        store.saveSettings(nextSettings);
+        await media.migrateFromSettings(store);
+        if (!store.saveUsers(usersObj)) return toast(t('errQuota'), 'err');
+
+        await loadEditor();
+        renderUsers();
+        controller.notifySettingsChanged();
+        controller.notifyUsersChanged();
+        toast(t('restoreFullOk')(count), 'ok');
+      } else {
+        const count = Object.keys(data).length;
+        if (!(await uiConfirm(t('confirmImport')(count), { danger: true }))) return;
+        if (!store.saveUsers(data)) return toast(t('errQuota'), 'err');
+        controller.notifyUsersChanged();
+        renderUsers();
+        toast(t('importOk')(count), 'ok');
+      }
     };
 
     $('export').onclick = () => {
@@ -1491,6 +2176,7 @@
       await media.migrateFromSettings(store);
       await loadEditor();
       applyLang();
+      switchTab(activeTab);
       renderUsers();
       await checkAuthSession();
       controller.start({

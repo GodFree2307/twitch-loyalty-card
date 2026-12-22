@@ -1,5 +1,5 @@
 // Версия виджета (используется для сброса кэша в OBS и отображения в панели).
-window.LC_VERSION = '2.0.0';
+window.LC_VERSION = '2.1.0';
 
 // Все настройки оверлея по умолчанию.
 // Большинство параметров (дизайн, шрифт, звуки, тексты чата) можно менять прямо в admin.html.
@@ -20,6 +20,8 @@ window.LC_CONFIG = {
     image: 'assets/card.svg', // любой png/jpg/webp/svg/gif
     width: 900,               // ширина карточки в px
     aspect: 1.6,              // ширина / высота картинки
+    position: 'center',       // center | bottom-left | bottom-center | bottom-right | top-left | top-center | top-right
+    scale: 1,                 // масштаб карточки (0.5 – 1.3)
   },
 
   stamp: {
@@ -59,17 +61,25 @@ window.LC_CONFIG = {
     { id: 'diamond', name: 'Алмазная',   minCard: 15 },
   ],
 
-  // Интеграция с чатом Twitch (сообщения и команда !card).
+  // Интеграция с чатом Twitch (сообщения, команда !card и триггеры для каналов без Компаньона).
   chat: {
     enabled: true,
     command: '!card',
     cooldownSec: 10,
+    showCardOnCommand: false,
+    showCardCooldownSec: 15,
     notifyStamp: true,
     notifyComplete: true,
     onStamp: '@{name} ставит отметку ({stamps}/{total})! Карточка: {tier}',
     onComplete: '🎉 @{name} полностью закрывает карточку ({tier}) и получает мемкоины! Всего собрано: {completed}',
     onCommand: '@{name}, у тебя {stamps}/{total} отметок. Текущая карточка: {tier} (собрано: {completed})',
     onCommandEmpty: '@{name}, у тебя пока нет отметок. Активируй награду «Отметка», чтобы открыть свою карточку!',
+    checkinEnabled: false,
+    checkinCommand: '!отметка',
+    checkinCooldownHours: 20,
+    onCheckinCooldown: '@{name}, ты уже отмечался недавно! Попробуй позже.',
+    modStampEnabled: false,
+    modStampCommand: '!stamp',
   },
 
   // Встроенные пресеты (preset:...) или путь к своему файлу (mp3/ogg/wav).
