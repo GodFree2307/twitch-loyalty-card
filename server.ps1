@@ -1,8 +1,16 @@
 $port = 8090
-$root = $PSScriptRoot
+$root = [System.IO.Path]::GetFullPath($PSScriptRoot)
+if (-not $root.EndsWith([System.IO.Path]::DirectorySeparatorChar)) {
+  $root = $root + [System.IO.Path]::DirectorySeparatorChar
+}
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$port/")
-$listener.Start()
+try {
+  $listener.Start()
+} catch {
+  Write-Host "Failed to start server on port $port (it may already be in use): $($_.Exception.Message)" -ForegroundColor Red
+  exit 1
+}
 
 $mime = @{
   ".html" = "text/html; charset=utf-8"
@@ -33,10 +41,10 @@ try {
     $reqPath = [System.Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
     if ($reqPath -eq "/") { $reqPath = "/index.html" }
 
-    $relPath = $reqPath.TrimStart("/").Replace("/", "\")
-    $fullPath = Join-Path $root $relPath
+    $relPath = $reqPath.TrimStart("/").Replace("/", [System.IO.Path]::DirectorySeparatorChar)
+    $fullPath = [System.IO.Path]::GetFullPath((Join-Path $root $relPath))
 
-    if ((Test-Path $fullPath -PathType Leaf) -and $fullPath.StartsWith($root)) {
+    if ((Test-Path $fullPath -PathType Leaf) -and $fullPath.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
       $ext = [System.IO.Path]::GetExtension($fullPath).ToLower()
       if ($mime.ContainsKey($ext)) {
         $ctx.Response.ContentType = $mime[$ext]

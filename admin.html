@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Loyalty Card — Admin Panel</title>
   <style>
-    body { margin: 0; padding: 12px; background: #1b1830; color: #eee; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; max-width: 760px; box-sizing: border-box; }
+    body { margin: 0; padding: 12px 12px 24px; background: #1b1830; color: #eee; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; max-width: 760px; box-sizing: border-box; }
     [hidden] { display: none !important; }
     h2 { font-size: 15px; margin: 20px 0 8px; color: #b28dff; border-bottom: 1px solid #332e55; padding-bottom: 4px; }
     input, button, textarea, select { font: inherit; border-radius: 6px; border: 1px solid #453f6b; background: #262243; color: #eee; padding: 6px 8px; }
@@ -51,6 +51,23 @@
     details.subbox > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #c7b4ff; list-style-position: inside; }
     details.subbox[open] > summary { margin-bottom: 10px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+
+    /* Footer bar */
+    .footer-bar { margin-top: 22px; padding-top: 12px; border-top: 1px solid #332e55; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; font-size: 12px; color: #9c93c4; }
+    .leader-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #262243; border: 1px solid #3c3563; color: #b6aed8; font-size: 11px; font-weight: 600; }
+    .leader-pill.active { background: #183e31; border-color: #2f7d5e; color: #8ff0c2; }
+
+    /* Custom toast notifications */
+    #toast-wrap { position: fixed; right: 12px; bottom: 12px; z-index: 900; display: flex; flex-direction: column; gap: 6px; max-width: min(320px, calc(100vw - 24px)); pointer-events: none; }
+    .toast { pointer-events: auto; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: #fff; background: #2d2752; border: 1px solid #4d4580; box-shadow: 0 6px 18px rgba(0, 0, 0, .42); cursor: pointer; }
+    .toast.ok { background: #1d4d3a; border-color: #369c72; }
+    .toast.err { background: #6b2438; border-color: #b54566; }
+
+    /* Custom confirm modal (replaces native confirm/alert blocked in OBS CEF) */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(10, 8, 22, .72); display: grid; place-items: center; padding: 16px; }
+    .modal-card { width: 100%; max-width: 360px; background: #221e3a; border: 1px solid #4b4378; border-radius: 12px; padding: 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
+    .modal-msg { font-size: 14px; color: #f1ecff; margin-bottom: 14px; line-height: 1.45; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
   </style>
 </head>
 <body>
@@ -186,7 +203,7 @@
   </div>
 
   <div class="field">
-    <label data-i18n="lblCardBg">Фон карточки (готовая тема или своё изображение до 1.5 МБ)</label>
+    <label data-i18n="lblCardBg">Фон карточки (готовая тема или своё изображение до 10 МБ, автосжатие)</label>
     <div class="row">
       <img id="prev-card" class="preview wide" alt="">
       <select id="preset-card">
@@ -203,7 +220,7 @@
   </div>
 
   <div class="field">
-    <label data-i18n="lblStamp">Знак печати (готовый или свой квадрат 1:1, 64×64 – 512×512 px)</label>
+    <label data-i18n="lblStamp">Знак печати (готовый или свой квадрат 1:1, от 64×64 px, автосжатие до 512×512)</label>
     <div class="row">
       <img id="prev-stamp" class="preview" alt="">
       <select id="preset-stamp">
@@ -220,7 +237,7 @@
   </div>
 
   <div class="field">
-    <label data-i18n="lblBadge">Значок в углу вместо Twitch (квадрат 1:1, 64×64 – 512×512 px)</label>
+    <label data-i18n="lblBadge">Значок в углу вместо Twitch (квадрат 1:1, от 64×64 px, автосжатие до 512×512)</label>
     <div class="row">
       <img id="prev-badge" class="preview" alt="">
       <input id="file-badge" type="file" accept="image/*">
@@ -236,7 +253,7 @@
   </div>
 
   <div class="field">
-    <label data-i18n="lblSoundStamp">Звук печати (готовый или свой MP3/OGG/WAV до 500 КБ)</label>
+    <label data-i18n="lblSoundStamp">Звук печати (готовый или свой MP3/OGG/WAV до 3 МБ)</label>
     <div class="row">
       <select id="preset-sound-stamp">
         <option value="preset:stamp" data-i18n="sndStamp">Печать</option>
@@ -251,7 +268,7 @@
   </div>
 
   <div class="field">
-    <label data-i18n="lblSoundComplete">Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 500 КБ)</label>
+    <label data-i18n="lblSoundComplete">Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 3 МБ)</label>
     <div class="row">
       <select id="preset-sound-complete">
         <option value="preset:fanfare" data-i18n="sndFanfare">Фанфары</option>
@@ -340,13 +357,36 @@
     <button id="import" class="danger" data-i18n="btnImport">Импорт из поля (заменит всё)</button>
   </div>
 
-  <script src="config.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/qrcode.js"></script>
+  <div class="footer-bar">
+    <div class="row">
+      <span id="version-label">v2.0.0</span>
+      <span id="leader-badge" class="leader-pill">○ Ожидание моста</span>
+    </div>
+    <button type="button" id="btn-reload-overlay" class="secondary small" data-i18n="btnReloadOverlay">↻ Обновить оверлей</button>
+  </div>
+
+  <div id="toast-wrap" aria-live="polite"></div>
+
+  <div id="confirm-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div id="confirm-msg" class="modal-msg"></div>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel" class="secondary small">Отмена</button>
+        <button type="button" id="confirm-ok" class="danger small">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js?v=2.0.0"></script>
+  <script src="js/store.js?v=2.0.0"></script>
+  <script src="js/media.js?v=2.0.0"></script>
+  <script src="js/sound.js?v=2.0.0"></script>
+  <script src="js/auth.js?v=2.0.0"></script>
+  <script src="js/eventsub.js?v=2.0.0"></script>
+  <script src="js/controller.js?v=2.0.0"></script>
+  <script src="js/qrcode.js?v=2.0.0"></script>
   <script>
-    const { store, sound, auth, qrcode } = window.LC;
+    const { store, media, sound, auth, controller, qrcode } = window.LC;
     const cfg = window.LC_CONFIG;
     const total = cfg.totalStamps;
     const $ = (id) => document.getElementById(id);
@@ -363,6 +403,7 @@
         btnCopyLink: 'Скопировать ссылку',
         copied: 'Скопировано ✓',
         btnCancel: 'Отмена',
+        btnOk: 'Подтвердить',
         btnReconnect: 'Переподключить',
         btnLogout: 'Выйти',
         scopeWarn: 'Токен выдан без права создавать награды на Twitch. Переподключи аккаунт, чтобы кнопка создания награды работала.',
@@ -406,30 +447,30 @@
         fontRubik: 'Rubik (аккуратный, геометричный)',
         lblColor: 'Цвет текста',
         btnReset: 'Сброс',
-        lblCardBg: 'Фон карточки (готовая тема или своё изображение до 1.5 МБ)',
+        lblCardBg: 'Фон карточки (готовая тема или своё изображение до 10 МБ, автосжатие)',
         cardPastel: 'Пастельная',
         cardWater: 'Водная',
         cardFire: 'Огненная',
         cardSpace: 'Космическая',
         cardForest: 'Лесная',
         optCustomImg: 'Своё изображение…',
-        lblStamp: 'Знак печати (готовый или свой квадрат 1:1, 64×64 – 512×512 px)',
+        lblStamp: 'Знак печати (готовый или свой квадрат 1:1, от 64×64 px, автосжатие до 512×512)',
         stampStar: 'Звезда',
         stampPaw: 'Лапа',
         stampMoon: 'Луна',
         stampHeart: 'Сердечко',
         stampX: 'Крестик (X)',
-        lblBadge: 'Значок в углу вместо Twitch (квадрат 1:1, 64×64 – 512×512 px)',
+        lblBadge: 'Значок в углу вместо Twitch (квадрат 1:1, от 64×64 px, автосжатие до 512×512)',
         btnRestoreTwitch: 'Вернуть Twitch',
         hSounds: 'Звуки',
         lblVolume: 'Громкость:',
-        lblSoundStamp: 'Звук печати (готовый или свой MP3/OGG/WAV до 500 КБ)',
+        lblSoundStamp: 'Звук печати (готовый или свой MP3/OGG/WAV до 3 МБ)',
         sndStamp: 'Печать',
         sndPaw: 'Касание лапкой',
         sndDing: 'Дзынь',
         optCustomSnd: 'Свой звук…',
         btnPlayTest: '▶ Тест',
-        lblSoundComplete: 'Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 500 КБ)',
+        lblSoundComplete: 'Звук заполнения карточки (готовый или свой MP3/OGG/WAV до 3 МБ)',
         sndFanfare: 'Фанфары',
         sndFirework: 'Фейерверк',
         sndCannon: 'Пушечный выстрел',
@@ -449,6 +490,7 @@
         btnSave: 'Сохранить настройки',
         btnResetAll: 'Сбросить всё по умолчанию',
         savedOk: 'Сохранено и применено!',
+        resetOk: 'Настройки сброшены по умолчанию',
         hUsers: 'Зрители',
         thName: 'Ник',
         thStamps: 'Штампы',
@@ -457,17 +499,22 @@
         phBackup: 'JSON со счётчиками',
         btnExport: 'Экспорт в поле',
         btnImport: 'Импорт из поля (заменит всё)',
+        importOk: (n) => `Импортировано зрителей: ${n}`,
         errTooBig: (kb) => `Файл слишком большой (макс. ${kb} КБ).`,
         errSquare: (w, h) => `Изображение должно быть квадратным (1:1). Сейчас: ${w}×${h} px.`,
-        errSize: (w, h, min, max) => `Неподходящий размер (${w}×${h} px). Нужно от ${min}×${min} до ${max}×${max} px.`,
+        errTooSmall: (w, h, min) => `Изображение слишком маленькое (${w}×${h} px). Нужно минимум ${min}×${min} px.`,
         errReadImg: 'Не удалось прочитать изображение.',
-        errReadAudio: 'Не удалось прочитать аудиофайл.',
-        errQuota: 'Не хватило места в localStorage — попробуй уменьшить вес загруженных файлов.',
+        errIdb: 'Не удалось сохранить медиафайл в IndexedDB браузера.',
+        errQuota: 'Не хватило места в localStorage — попробуй уменьшить объём данных.',
         confirmReset: 'Сбросить все настройки дизайна, звуков и чата к значениям из config.js?',
         confirmDelete: (name) => `Удалить ${name}?`,
         errNotJson: 'Это не JSON',
         errBadFormat: 'Неверный формат',
         confirmImport: (n) => `Заменить все счётчики (${n} зрителей)?`,
+        leaderActive: '● Twitch-мост активен',
+        leaderStandby: '○ Мост в другой вкладке',
+        btnReloadOverlay: '↻ Обновить оверлей',
+        overlayReloaded: 'Команда обновления отправлена оверлеям',
         defaultRewardTitle: 'Отметка',
         ptsUnit: 'баллов',
       },
@@ -482,6 +529,7 @@
         btnCopyLink: 'Copy link',
         copied: 'Copied ✓',
         btnCancel: 'Cancel',
+        btnOk: 'Confirm',
         btnReconnect: 'Reconnect',
         btnLogout: 'Sign out',
         scopeWarn: 'This token cannot create Twitch rewards. Reconnect to grant reward management permission.',
@@ -525,30 +573,30 @@
         fontRubik: 'Rubik (clean, geometric)',
         lblColor: 'Text color',
         btnReset: 'Reset',
-        lblCardBg: 'Card background (preset theme or custom image up to 1.5 MB)',
+        lblCardBg: 'Card background (preset theme or custom image up to 10 MB, auto-compressed)',
         cardPastel: 'Pastel',
         cardWater: 'Water',
         cardFire: 'Fire',
         cardSpace: 'Space',
         cardForest: 'Forest',
         optCustomImg: 'Custom image…',
-        lblStamp: 'Stamp icon (preset or custom 1:1 square, 64×64 – 512×512 px)',
+        lblStamp: 'Stamp icon (preset or custom 1:1 square, min 64×64 px, auto-resized to 512×512)',
         stampStar: 'Star',
         stampPaw: 'Paw',
         stampMoon: 'Moon',
         stampHeart: 'Heart',
         stampX: 'Cross (X)',
-        lblBadge: 'Corner badge instead of Twitch (1:1 square, 64×64 – 512×512 px)',
+        lblBadge: 'Corner badge instead of Twitch (1:1 square, min 64×64 px, auto-resized to 512×512)',
         btnRestoreTwitch: 'Restore Twitch',
         hSounds: 'Sounds',
         lblVolume: 'Volume:',
-        lblSoundStamp: 'Stamp sound (preset or custom MP3/OGG/WAV up to 500 KB)',
+        lblSoundStamp: 'Stamp sound (preset or custom MP3/OGG/WAV up to 3 MB)',
         sndStamp: 'Stamp',
         sndPaw: 'Paw tap',
         sndDing: 'Ding',
         optCustomSnd: 'Custom sound…',
         btnPlayTest: '▶ Test',
-        lblSoundComplete: 'Card complete sound (preset or custom MP3/OGG/WAV up to 500 KB)',
+        lblSoundComplete: 'Card complete sound (preset or custom MP3/OGG/WAV up to 3 MB)',
         sndFanfare: 'Fanfare',
         sndFirework: 'Firework',
         sndCannon: 'Cannon shot',
@@ -568,6 +616,7 @@
         btnSave: 'Save settings',
         btnResetAll: 'Reset all to defaults',
         savedOk: 'Saved & applied!',
+        resetOk: 'Settings reset to defaults',
         hUsers: 'Viewers',
         thName: 'Username',
         thStamps: 'Stamps',
@@ -576,17 +625,22 @@
         phBackup: 'Counters JSON',
         btnExport: 'Export to box',
         btnImport: 'Import from box (replaces all)',
+        importOk: (n) => `Imported viewers: ${n}`,
         errTooBig: (kb) => `File is too large (max ${kb} KB).`,
         errSquare: (w, h) => `Image must be square (1:1). Current: ${w}×${h} px.`,
-        errSize: (w, h, min, max) => `Invalid size (${w}×${h} px). Required: ${min}×${min} to ${max}×${max} px.`,
+        errTooSmall: (w, h, min) => `Image is too small (${w}×${h} px). Minimum is ${min}×${min} px.`,
         errReadImg: 'Failed to read image file.',
-        errReadAudio: 'Failed to read audio file.',
-        errQuota: 'Not enough localStorage space — try smaller image/audio files.',
+        errIdb: 'Failed to save media file to browser IndexedDB.',
+        errQuota: 'Not enough localStorage space — try reducing stored data.',
         confirmReset: 'Reset all design, sound, and chat settings to config.js defaults?',
         confirmDelete: (name) => `Delete ${name}?`,
         errNotJson: 'Invalid JSON',
         errBadFormat: 'Invalid format',
         confirmImport: (n) => `Replace all counters (${n} viewers)?`,
+        leaderActive: '● Live bridge active',
+        leaderStandby: '○ Bridge in another tab',
+        btnReloadOverlay: '↻ Reload overlay',
+        overlayReloaded: 'Reload sent to overlay sources',
         defaultRewardTitle: 'Check-in',
         ptsUnit: 'pts',
       },
@@ -603,6 +657,84 @@
     let loadedRewards = [];
     let authAbort = null;
     let lastAuthUrl = 'https://www.twitch.tv/activate';
+    let lastMediaRev = null;
+    let leaderActive = false;
+
+    // Несохранённые медиафайлы (хранятся до нажатия «Сохранить настройки», затем пишутся в IndexedDB).
+    const pendingMedia = {};
+    const pendingDeleteMedia = new Set();
+    const previewUrls = {};
+
+    function setPreviewUrl(key, blob) {
+      if (previewUrls[key]) {
+        try { URL.revokeObjectURL(previewUrls[key]); } catch {}
+        delete previewUrls[key];
+      }
+      if (!blob) return '';
+      const url = URL.createObjectURL(blob);
+      previewUrls[key] = url;
+      return url;
+    }
+
+    function clearPendingKey(key) {
+      delete pendingMedia[key];
+      if (previewUrls[key]) {
+        try { URL.revokeObjectURL(previewUrls[key]); } catch {}
+        delete previewUrls[key];
+      }
+    }
+
+    function clearAllPending() {
+      for (const k of Object.keys(pendingMedia)) delete pendingMedia[k];
+      for (const k of Object.keys(previewUrls)) {
+        try { URL.revokeObjectURL(previewUrls[k]); } catch {}
+        delete previewUrls[k];
+      }
+      pendingDeleteMedia.clear();
+    }
+
+    // Всплывающие уведомления вместо нативных диалогов.
+    function toast(msg, type = 'info') {
+      const wrap = $('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast' + (type === 'ok' ? ' ok' : type === 'err' ? ' err' : '');
+      el.textContent = msg;
+      const remove = () => el.remove();
+      el.onclick = remove;
+      wrap.append(el);
+      setTimeout(remove, type === 'err' ? 4800 : 3000);
+    }
+
+    // Кастомное окно подтверждения вместо нативного диалога, который часто блокируется в док-панелях OBS.
+    let confirmResolve = null;
+    function closeConfirmModal(result) {
+      $('confirm-modal').hidden = true;
+      if (confirmResolve) {
+        const res = confirmResolve;
+        confirmResolve = null;
+        res(result);
+      }
+    }
+    function uiConfirm(message, opts = {}) {
+      if (confirmResolve) closeConfirmModal(false);
+      $('confirm-msg').textContent = message;
+      $('confirm-cancel').textContent = opts.cancelText || t('btnCancel');
+      $('confirm-ok').textContent = opts.okText || t('btnOk');
+      $('confirm-ok').className = opts.danger === false ? 'small' : 'danger small';
+      $('confirm-modal').hidden = false;
+      $('confirm-cancel').focus();
+      return new Promise((resolve) => {
+        confirmResolve = resolve;
+      });
+    }
+    $('confirm-cancel').onclick = () => closeConfirmModal(false);
+    $('confirm-ok').onclick = () => closeConfirmModal(true);
+    $('confirm-modal').onclick = (e) => {
+      if (e.target === $('confirm-modal')) closeConfirmModal(false);
+    };
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('confirm-modal').hidden) closeConfirmModal(false);
+    });
 
     async function copyText(text, btn) {
       let ok = false;
@@ -634,6 +766,12 @@
       $('lbl-cmd-reply').textContent = t('lblCmdReply')(cmd);
     }
 
+    function renderLeaderBadge() {
+      const badge = $('leader-badge');
+      badge.textContent = leaderActive ? t('leaderActive') : t('leaderStandby');
+      badge.classList.toggle('active', leaderActive);
+    }
+
     function applyLang() {
       document.documentElement.lang = lang;
       document.title = t('pageTitle');
@@ -647,6 +785,8 @@
       $('backup').placeholder = t('phBackup');
       $('ed-client-id').placeholder = t('phClientId')(cfg.clientId);
       $('ed-reward-title').placeholder = t('defaultRewardTitle');
+      $('version-label').textContent = 'v' + (window.LC_VERSION || '2.0.0');
+      renderLeaderBadge();
       updateCmdLabel();
       renderRewardOptions();
       renderStatus();
@@ -659,6 +799,14 @@
       const target = val || fallback;
       const hasOpt = [...selectEl.options].some((o) => o.value === target);
       selectEl.value = hasOpt ? target : '__custom__';
+    }
+
+    function imageErrText(err) {
+      if (!err) return t('errReadImg');
+      if (err.code === 'too_big') return t('errTooBig')(err.maxKb || 0);
+      if (err.code === 'not_square') return t('errSquare')(err.width, err.height);
+      if (err.code === 'too_small') return t('errTooSmall')(err.width, err.height, err.minPx || 64);
+      return t('errReadImg');
     }
 
     function renderRewardOptions() {
@@ -707,19 +855,23 @@
     }
 
     function persistRewardSelection(rewardId, rewardTitle, message) {
-      draft = store.settings();
-      draft.rewardId = rewardId || '';
-      draft.rewardTitle = rewardTitle || '';
+      const fresh = store.settings();
+      fresh.rewardId = rewardId || '';
+      fresh.rewardTitle = rewardTitle || '';
+      draft.rewardId = fresh.rewardId;
+      draft.rewardTitle = fresh.rewardTitle;
       try {
-        store.saveSettings(draft);
+        store.saveSettings(fresh);
+        controller.notifySettingsChanged();
         $('ed-reward-title').value = draft.rewardTitle;
         renderRewardOptions();
         if (message) {
           $('reward-msg').textContent = message;
+          toast(message, 'ok');
           setTimeout(() => { if ($('reward-msg').textContent === message) $('reward-msg').textContent = ''; }, 3000);
         }
       } catch {
-        $('reward-err').textContent = t('errQuota');
+        toast(t('errQuota'), 'err');
       }
     }
 
@@ -819,6 +971,7 @@
         }, ctrl.signal);
 
         if (res && res.ok) {
+          controller.notifyAuthChanged();
           await checkAuthSession();
         }
       } catch (e) {
@@ -846,13 +999,14 @@
     $('btn-copy-link').onclick = () => copyText(lastAuthUrl, $('btn-copy-link'));
 
     $('btn-logout').onclick = async () => {
-      if (!confirm(t('confirmLogout'))) return;
+      if (!(await uiConfirm(t('confirmLogout'), { danger: true }))) return;
       if (authAbort) authAbort.abort();
       await auth.logout();
       currentUser = null;
       loadedRewards = [];
       $('auth-err').textContent = '';
       renderAuthState();
+      controller.notifyAuthChanged();
     };
 
     $('btn-refresh-rewards').onclick = loadRewards;
@@ -921,6 +1075,7 @@
         if (e instanceof auth.AuthLost) {
           currentUser = null;
           renderAuthState();
+          controller.notifyAuthChanged();
         } else {
           $('reward-err').textContent = e.message || String(e);
         }
@@ -929,23 +1084,33 @@
       }
     };
 
-    function loadEditor() {
-      draft = store.settings();
+    async function loadEditor() {
+      clearAllPending();
+      const s = store.settings();
+      if (lastMediaRev !== null && s.mediaRev !== lastMediaRev) {
+        media.revokeCache();
+      }
+      lastMediaRev = s.mediaRev || null;
+      draft = s;
+
       $('ed-title').value = draft.title !== undefined ? draft.title : cfg.texts.title;
       $('ed-footer').value = draft.footer !== undefined ? draft.footer : cfg.texts.footer;
       $('ed-font').value = draft.fontFamily || cfg.texts.font || '"Montserrat", sans-serif';
       $('ed-color').value = draft.textColor || cfg.texts.color || '#594a9c';
 
-      const cardImg = draft.cardImage || cfg.card.image;
-      $('prev-card').src = cardImg;
-      syncSelect($('preset-card'), cardImg, cfg.card.image);
+      const cardVal = draft.cardImage || cfg.card.image;
+      syncSelect($('preset-card'), cardVal, cfg.card.image);
+      const cardUrl = await media.resolveUrl(cardVal);
+      $('prev-card').src = cardUrl || cfg.card.image;
 
-      const stampImg = draft.stampImage || cfg.stamp.image;
-      $('prev-stamp').src = stampImg;
-      syncSelect($('preset-stamp'), stampImg, cfg.stamp.image);
+      const stampVal = draft.stampImage || cfg.stamp.image;
+      syncSelect($('preset-stamp'), stampVal, cfg.stamp.image);
+      const stampUrl = await media.resolveUrl(stampVal);
+      $('prev-stamp').src = stampUrl || cfg.stamp.image;
 
-      $('prev-badge').src = draft.badgeImage || '';
-      $('prev-badge').style.visibility = draft.badgeImage ? 'visible' : 'hidden';
+      const badgeUrl = draft.badgeImage ? await media.resolveUrl(draft.badgeImage) : '';
+      $('prev-badge').src = badgeUrl;
+      $('prev-badge').style.visibility = badgeUrl ? 'visible' : 'hidden';
 
       const vol = draft.soundVolume !== undefined ? draft.soundVolume : cfg.sounds.volume;
       $('ed-volume').value = vol;
@@ -969,92 +1134,97 @@
       renderRewardOptions();
     }
 
-    function readImage(file, opts, onOk, onErr) {
-      onErr('');
-      if (!file) return;
-      if (file.size > opts.maxBytes) {
-        return onErr(t('errTooBig')(Math.round(opts.maxBytes / 1024)));
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = reader.result;
-        const img = new Image();
-        img.onload = () => {
-          if (opts.square) {
-            const ratio = img.width / img.height;
-            if (ratio < 0.85 || ratio > 1.15) {
-              return onErr(t('errSquare')(img.width, img.height));
-            }
-            if (img.width < opts.minPx || img.width > opts.maxPx || img.height < opts.minPx || img.height > opts.maxPx) {
-              return onErr(t('errSize')(img.width, img.height, opts.minPx, opts.maxPx));
-            }
-          }
-          onOk(dataUrl);
-        };
-        img.onerror = () => onErr(t('errReadImg'));
-        img.src = dataUrl;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function readAudio(file, maxBytes, onOk, onErr) {
-      onErr('');
-      if (!file) return;
-      if (file.size > maxBytes) {
-        return onErr(t('errTooBig')(Math.round(maxBytes / 1024)));
-      }
-      const reader = new FileReader();
-      reader.onload = () => onOk(reader.result);
-      reader.onerror = () => onErr(t('errReadAudio'));
-      reader.readAsDataURL(file);
-    }
-
     $('ed-chat-command').oninput = updateCmdLabel;
     $('reset-color').onclick = () => { $('ed-color').value = cfg.texts.color || '#594a9c'; };
 
-    $('preset-card').onchange = () => {
+    $('preset-card').onchange = async () => {
       const v = $('preset-card').value;
       if (v === '__custom__') return $('file-card').click();
+      clearPendingKey('cardImage');
+      pendingDeleteMedia.add('cardImage');
       draft.cardImage = v;
       $('prev-card').src = v;
       $('file-card').value = '';
       $('err-card').textContent = '';
     };
-    $('file-card').onchange = (e) => {
-      readImage(
-        e.target.files[0],
-        { maxBytes: 1500 * 1024, square: false },
-        (url) => { draft.cardImage = url; $('prev-card').src = url; $('preset-card').value = '__custom__'; },
-        (msg) => { $('err-card').textContent = msg; }
-      );
+    $('file-card').onchange = async (e) => {
+      $('err-card').textContent = '';
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const res = await media.compressImage(file, {
+          square: false,
+          maxW: 1400,
+          maxH: 900,
+          maxRawBytes: 10 * 1024 * 1024,
+          maxGifBytes: 5 * 1024 * 1024,
+        });
+        pendingMedia.cardImage = res.blob;
+        pendingDeleteMedia.delete('cardImage');
+        draft.cardImage = media.refForKey('cardImage');
+        $('prev-card').src = setPreviewUrl('cardImage', res.blob);
+        $('preset-card').value = '__custom__';
+      } catch (err) {
+        $('err-card').textContent = imageErrText(err);
+      }
     };
 
     $('preset-stamp').onchange = () => {
       const v = $('preset-stamp').value;
       if (v === '__custom__') return $('file-stamp').click();
+      clearPendingKey('stampImage');
+      pendingDeleteMedia.add('stampImage');
       draft.stampImage = v;
       $('prev-stamp').src = v;
       $('file-stamp').value = '';
       $('err-stamp').textContent = '';
     };
-    $('file-stamp').onchange = (e) => {
-      readImage(
-        e.target.files[0],
-        { maxBytes: 400 * 1024, square: true, minPx: 64, maxPx: 512 },
-        (url) => { draft.stampImage = url; $('prev-stamp').src = url; $('preset-stamp').value = '__custom__'; },
-        (msg) => { $('err-stamp').textContent = msg; }
-      );
+    $('file-stamp').onchange = async (e) => {
+      $('err-stamp').textContent = '';
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const res = await media.compressImage(file, {
+          square: true,
+          minPx: 64,
+          maxPx: 512,
+          maxRawBytes: 5 * 1024 * 1024,
+          maxGifBytes: 2 * 1024 * 1024,
+        });
+        pendingMedia.stampImage = res.blob;
+        pendingDeleteMedia.delete('stampImage');
+        draft.stampImage = media.refForKey('stampImage');
+        $('prev-stamp').src = setPreviewUrl('stampImage', res.blob);
+        $('preset-stamp').value = '__custom__';
+      } catch (err) {
+        $('err-stamp').textContent = imageErrText(err);
+      }
     };
 
-    $('file-badge').onchange = (e) => {
-      readImage(
-        e.target.files[0],
-        { maxBytes: 400 * 1024, square: true, minPx: 64, maxPx: 512 },
-        (url) => { draft.badgeImage = url; $('prev-badge').src = url; $('prev-badge').style.visibility = 'visible'; },
-        (msg) => { $('err-badge').textContent = msg; }
-      );
+    $('file-badge').onchange = async (e) => {
+      $('err-badge').textContent = '';
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const res = await media.compressImage(file, {
+          square: true,
+          minPx: 64,
+          maxPx: 512,
+          maxRawBytes: 5 * 1024 * 1024,
+          maxGifBytes: 2 * 1024 * 1024,
+        });
+        pendingMedia.badgeImage = res.blob;
+        pendingDeleteMedia.delete('badgeImage');
+        draft.badgeImage = media.refForKey('badgeImage');
+        $('prev-badge').src = setPreviewUrl('badgeImage', res.blob);
+        $('prev-badge').style.visibility = 'visible';
+      } catch (err) {
+        $('err-badge').textContent = imageErrText(err);
+      }
     };
     $('reset-badge').onclick = () => {
+      clearPendingKey('badgeImage');
+      pendingDeleteMedia.add('badgeImage');
       delete draft.badgeImage;
       $('file-badge').value = '';
       $('err-badge').textContent = '';
@@ -1066,106 +1236,151 @@
       $('vol-label').textContent = Math.round(parseFloat($('ed-volume').value) * 100) + '%';
     };
 
+    function selectAudioFile(file, key, selectEl, errEl) {
+      errEl.textContent = '';
+      if (!file) return;
+      const maxBytes = 3 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        errEl.textContent = t('errTooBig')(Math.round(maxBytes / 1024));
+        return;
+      }
+      pendingMedia[key] = file;
+      pendingDeleteMedia.delete(key);
+      draft[key] = media.refForKey(key);
+      setPreviewUrl(key, file);
+      selectEl.value = '__custom__';
+    }
+
+    async function previewAudio(key, fallback) {
+      const vol = parseFloat($('ed-volume').value);
+      let url = previewUrls[key];
+      if (!url) {
+        url = await media.resolveUrl(draft[key] || fallback);
+      }
+      sound.play(url || fallback, vol, key === 'soundComplete' ? 'fanfare' : 'stamp');
+    }
+
     $('preset-sound-stamp').onchange = () => {
       const v = $('preset-sound-stamp').value;
       if (v === '__custom__') return $('file-sound-stamp').click();
+      clearPendingKey('soundStamp');
+      pendingDeleteMedia.add('soundStamp');
       draft.soundStamp = v;
       $('file-sound-stamp').value = '';
       $('err-sound-stamp').textContent = '';
     };
-    $('file-sound-stamp').onchange = (e) => {
-      readAudio(
-        e.target.files[0],
-        500 * 1024,
-        (url) => { draft.soundStamp = url; $('preset-sound-stamp').value = '__custom__'; },
-        (msg) => { $('err-sound-stamp').textContent = msg; }
-      );
-    };
-    $('play-sound-stamp').onclick = () => {
-      sound.play(draft.soundStamp || cfg.sounds.stamp, parseFloat($('ed-volume').value), 'stamp');
-    };
+    $('file-sound-stamp').onchange = (e) =>
+      selectAudioFile(e.target.files[0], 'soundStamp', $('preset-sound-stamp'), $('err-sound-stamp'));
+    $('play-sound-stamp').onclick = () => previewAudio('soundStamp', cfg.sounds.stamp || 'preset:stamp');
 
     $('preset-sound-complete').onchange = () => {
       const v = $('preset-sound-complete').value;
       if (v === '__custom__') return $('file-sound-complete').click();
+      clearPendingKey('soundComplete');
+      pendingDeleteMedia.add('soundComplete');
       draft.soundComplete = v;
       $('file-sound-complete').value = '';
       $('err-sound-complete').textContent = '';
     };
-    $('file-sound-complete').onchange = (e) => {
-      readAudio(
-        e.target.files[0],
-        500 * 1024,
-        (url) => { draft.soundComplete = url; $('preset-sound-complete').value = '__custom__'; },
-        (msg) => { $('err-sound-complete').textContent = msg; }
-      );
-    };
-    $('play-sound-complete').onclick = () => {
-      sound.play(draft.soundComplete || cfg.sounds.complete, parseFloat($('ed-volume').value), 'fanfare');
-    };
+    $('file-sound-complete').onchange = (e) =>
+      selectAudioFile(e.target.files[0], 'soundComplete', $('preset-sound-complete'), $('err-sound-complete'));
+    $('play-sound-complete').onclick = () => previewAudio('soundComplete', cfg.sounds.complete || 'preset:fanfare');
 
     $('save-settings').onclick = async () => {
       const prevClientId = auth.getClientId();
       const nextCustomClientId = $('ed-client-id').value.trim();
 
-      if ($('ed-reward-select').value === '__manual__') {
-        draft.rewardId = '';
-        draft.rewardTitle = $('ed-reward-title').value.trim();
-      } else {
-        const rw = loadedRewards.find((r) => r.id === $('ed-reward-select').value);
-        if (rw) {
-          draft.rewardId = rw.id;
-          draft.rewardTitle = rw.title;
-        }
-      }
-
-      draft.title = $('ed-title').value;
-      draft.footer = $('ed-footer').value;
-      draft.fontFamily = $('ed-font').value;
-      draft.textColor = $('ed-color').value;
-      draft.soundVolume = parseFloat($('ed-volume').value);
-      draft.chatEnabled = $('ed-chat-enabled').checked;
-      draft.chatCommand = $('ed-chat-command').value.trim();
-      draft.chatCooldown = Math.max(0, parseInt($('ed-chat-cooldown').value, 10) || 0);
-      draft.notifyStamp = $('ed-notify-stamp').checked;
-      draft.onStamp = $('ed-on-stamp').value;
-      draft.notifyComplete = $('ed-notify-complete').checked;
-      draft.onComplete = $('ed-on-complete').value;
-      draft.onCommand = $('ed-on-command').value;
-      draft.onCommandEmpty = $('ed-on-command-empty').value;
-
-      if (nextCustomClientId) draft.clientId = nextCustomClientId;
-      else delete draft.clientId;
-
+      $('save-settings').disabled = true;
       try {
+        for (const [k, blob] of Object.entries(pendingMedia)) {
+          try {
+            draft[k] = await media.set(k, blob);
+          } catch (e) {
+            console.error(e);
+            toast(t('errIdb'), 'err');
+            return;
+          }
+        }
+        for (const k of pendingDeleteMedia) {
+          await media.del(k);
+        }
+        draft.mediaRev = Date.now();
+        clearAllPending();
+        $('file-card').value = '';
+        $('file-stamp').value = '';
+        $('file-badge').value = '';
+        $('file-sound-stamp').value = '';
+        $('file-sound-complete').value = '';
+
+        if ($('ed-reward-select').value === '__manual__') {
+          draft.rewardId = '';
+          draft.rewardTitle = $('ed-reward-title').value.trim();
+        } else {
+          const rw = loadedRewards.find((r) => r.id === $('ed-reward-select').value);
+          if (rw) {
+            draft.rewardId = rw.id;
+            draft.rewardTitle = rw.title;
+          }
+        }
+
+        draft.title = $('ed-title').value;
+        draft.footer = $('ed-footer').value;
+        draft.fontFamily = $('ed-font').value;
+        draft.textColor = $('ed-color').value;
+        draft.soundVolume = parseFloat($('ed-volume').value);
+        draft.chatEnabled = $('ed-chat-enabled').checked;
+        draft.chatCommand = $('ed-chat-command').value.trim();
+        draft.chatCooldown = Math.max(0, parseInt($('ed-chat-cooldown').value, 10) || 0);
+        draft.notifyStamp = $('ed-notify-stamp').checked;
+        draft.onStamp = $('ed-on-stamp').value;
+        draft.notifyComplete = $('ed-notify-complete').checked;
+        draft.onComplete = $('ed-on-complete').value;
+        draft.onCommand = $('ed-on-command').value;
+        draft.onCommandEmpty = $('ed-on-command-empty').value;
+
+        if (nextCustomClientId) draft.clientId = nextCustomClientId;
+        else delete draft.clientId;
+
         store.saveSettings(draft);
-        const nextClientId = auth.getClientId();
-        if (nextClientId !== prevClientId) {
+        lastMediaRev = draft.mediaRev;
+        controller.notifySettingsChanged();
+
+        if (auth.getClientId() !== prevClientId) {
           await auth.logout();
           currentUser = null;
           loadedRewards = [];
           renderAuthState();
+          controller.notifyAuthChanged();
         } else {
-          renderRewardOptions();
+          await loadEditor();
         }
         $('save-ok').textContent = t('savedOk');
+        toast(t('savedOk'), 'ok');
         setTimeout(() => ($('save-ok').textContent = ''), 2500);
       } catch {
-        alert(t('errQuota'));
+        toast(t('errQuota'), 'err');
+      } finally {
+        $('save-settings').disabled = false;
       }
     };
 
     $('reset-all').onclick = async () => {
-      if (!confirm(t('confirmReset'))) return;
+      if (!(await uiConfirm(t('confirmReset'), { danger: true }))) return;
       const prevClientId = auth.getClientId();
-      store.saveSettings({});
-      loadEditor();
+      clearAllPending();
+      await media.clearAll();
+      const resetState = { mediaRev: Date.now() };
+      store.saveSettings(resetState);
+      await loadEditor();
+      controller.notifySettingsChanged();
       if (auth.getClientId() !== prevClientId) {
         await auth.logout();
         currentUser = null;
         loadedRewards = [];
         renderAuthState();
+        controller.notifyAuthChanged();
       }
+      toast(t('resetOk'), 'ok');
     };
 
     function renderStatus() {
@@ -1200,6 +1415,7 @@
             if (!all[id]) return;
             all[id].stamps = Math.min(Math.max(parseInt(stamps.value, 10) || 0, 0), total - 1);
             store.saveUsers(all);
+            controller.notifyUsersChanged();
             renderUsers();
           };
 
@@ -1212,17 +1428,19 @@
             if (!all[id]) return;
             all[id].completed = Math.max(parseInt(completed.value, 10) || 0, 0);
             store.saveUsers(all);
+            controller.notifyUsersChanged();
             renderUsers();
           };
 
           const del = document.createElement('button');
           del.className = 'danger';
           del.textContent = '×';
-          del.onclick = () => {
-            if (!confirm(t('confirmDelete')(u.name))) return;
+          del.onclick = async () => {
+            if (!(await uiConfirm(t('confirmDelete')(u.name), { danger: true }))) return;
             const all = store.users();
             delete all[id];
             store.saveUsers(all);
+            controller.notifyUsersChanged();
             renderUsers();
           };
 
@@ -1240,7 +1458,7 @@
 
     $('test').onsubmit = (e) => {
       e.preventDefault();
-      store.sendCommand({ type: 'stamp', name: $('test-name').value.trim() });
+      controller.triggerTestStamp($('test-name').value.trim());
     };
 
     $('export').onclick = () => {
@@ -1248,29 +1466,47 @@
       $('backup').select();
     };
 
-    $('import').onclick = () => {
+    $('import').onclick = async () => {
       let data;
       try {
         data = JSON.parse($('backup').value);
       } catch {
-        return alert(t('errNotJson'));
+        return toast(t('errNotJson'), 'err');
       }
-      if (!data || typeof data !== 'object' || Array.isArray(data)) return alert(t('errBadFormat'));
-      if (!confirm(t('confirmImport')(Object.keys(data).length))) return;
-      store.saveUsers(data);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return toast(t('errBadFormat'), 'err');
+      const count = Object.keys(data).length;
+      if (!(await uiConfirm(t('confirmImport')(count), { danger: true }))) return;
+      if (!store.saveUsers(data)) return toast(t('errQuota'), 'err');
+      controller.notifyUsersChanged();
       renderUsers();
+      toast(t('importOk')(count), 'ok');
     };
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === store.USERS) renderUsers();
-      if (e.key === store.STATUS) renderStatus();
-      if (e.key === auth.KEY) checkAuthSession();
-    });
+    $('btn-reload-overlay').onclick = () => {
+      controller.reloadOverlays();
+      toast(t('overlayReloaded'), 'info');
+    };
 
-    loadEditor();
-    applyLang();
-    renderUsers();
-    checkAuthSession();
+    async function init() {
+      await media.migrateFromSettings(store);
+      await loadEditor();
+      applyLang();
+      renderUsers();
+      await checkAuthSession();
+      controller.start({
+        role: 'admin',
+        onStatus: renderStatus,
+        onUsers: renderUsers,
+        onAuth: checkAuthSession,
+        onSettings: loadEditor,
+        onLeaderChange: (active) => {
+          leaderActive = Boolean(active);
+          renderLeaderBadge();
+        },
+      });
+    }
+
+    init();
   </script>
 </body>
 </html>

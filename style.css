@@ -240,6 +240,9 @@ html, body {
   position: absolute;
   transform: translate(-50%, -50%);
   white-space: nowrap;
+  max-width: 88%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
   color: var(--text-color, #594a9c);
   text-shadow: 0 0 .25em #fff, 0 0 .45em rgba(255, 255, 255, .9);

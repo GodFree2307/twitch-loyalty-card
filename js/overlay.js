@@ -1,8 +1,8 @@
-// Оверлей: очередь показов, отрисовка карточки, анимации, запуск связи с Twitch и чата.
+// Оверлей: отрисовка карточки, анимации, загрузка медиа из IndexedDB и подписка на LC.controller.
 (function () {
   const cfg = window.LC_CONFIG;
   const baseCfg = JSON.parse(JSON.stringify(cfg));
-  const { store, sound, auth, eventsub } = window.LC;
+  const { store, media, sound, eventsub, controller } = window.LC;
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const params = new URLSearchParams(location.search);
@@ -13,35 +13,54 @@
   const banner = $('banner');
   const defaultBadgeHtml = $('badge-twitch') ? $('badge-twitch').innerHTML : '';
 
-  function applySettings() {
-    const s = store.settings();
-    cfg.rewardId = s.rewardId !== undefined ? s.rewardId : (baseCfg.rewardId || '');
-    cfg.rewardTitle = s.rewardTitle !== undefined ? s.rewardTitle : baseCfg.rewardTitle;
+  let obsVisible = true;
+  let migrated = false;
+  let lastMediaRev = null;
+  let applySeq = 0;
 
-    cfg.card.image = s.cardImage || baseCfg.card.image;
-    cfg.card.badgeImage = s.badgeImage || '';
-    cfg.stamp.image = s.stampImage || baseCfg.stamp.image;
+  window.addEventListener('obsSourceVisibleChanged', (e) => {
+    if (e && e.detail && typeof e.detail.visible === 'boolean') {
+      obsVisible = e.detail.visible;
+    }
+  });
+
+  async function applySettings() {
+    const seq = ++applySeq;
+    if (!migrated && media && media.migrateFromSettings) {
+      migrated = true;
+      await media.migrateFromSettings(store);
+    }
+
+    const s = store.settings();
+    if (lastMediaRev !== null && s.mediaRev !== lastMediaRev && media && media.revokeCache) {
+      media.revokeCache();
+    }
+    lastMediaRev = s.mediaRev || null;
+
+    const resolve = (val, fallback) =>
+      val ? (media && media.resolveUrl ? media.resolveUrl(val) : Promise.resolve(val)) : Promise.resolve(fallback);
+
+    const [cardImg, badgeImg, stampImg, sndStamp, sndComplete] = await Promise.all([
+      resolve(s.cardImage, baseCfg.card.image),
+      resolve(s.badgeImage, ''),
+      resolve(s.stampImage, baseCfg.stamp.image),
+      resolve(s.soundStamp, baseCfg.sounds.stamp),
+      resolve(s.soundComplete, baseCfg.sounds.complete),
+    ]);
+
+    if (seq !== applySeq) return;
+
+    cfg.card.image = cardImg || baseCfg.card.image;
+    cfg.card.badgeImage = badgeImg || '';
+    cfg.stamp.image = stampImg || baseCfg.stamp.image;
     cfg.texts.title = s.title !== undefined ? s.title : baseCfg.texts.title;
     cfg.texts.footer = s.footer !== undefined ? s.footer : baseCfg.texts.footer;
     cfg.texts.font = s.fontFamily || baseCfg.texts.font || '"Montserrat", sans-serif';
     cfg.texts.color = s.textColor || baseCfg.texts.color || '#594a9c';
 
-    if (cfg.chat) {
-      cfg.chat.enabled = s.chatEnabled !== undefined ? !!s.chatEnabled : (baseCfg.chat.enabled !== false);
-      cfg.chat.command = s.chatCommand !== undefined ? s.chatCommand : baseCfg.chat.command;
-      cfg.chat.cooldownSec =
-        s.chatCooldown !== undefined ? Math.max(0, Number(s.chatCooldown) || 0) : baseCfg.chat.cooldownSec;
-      cfg.chat.notifyStamp = s.notifyStamp !== undefined ? s.notifyStamp : (baseCfg.chat.notifyStamp !== false);
-      cfg.chat.notifyComplete = s.notifyComplete !== undefined ? s.notifyComplete : (baseCfg.chat.notifyComplete !== false);
-      cfg.chat.onStamp = s.onStamp !== undefined ? s.onStamp : baseCfg.chat.onStamp;
-      cfg.chat.onComplete = s.onComplete !== undefined ? s.onComplete : baseCfg.chat.onComplete;
-      cfg.chat.onCommand = s.onCommand !== undefined ? s.onCommand : baseCfg.chat.onCommand;
-      cfg.chat.onCommandEmpty = s.onCommandEmpty !== undefined ? s.onCommandEmpty : baseCfg.chat.onCommandEmpty;
-    }
-
     if (cfg.sounds) {
-      cfg.sounds.stamp = s.soundStamp !== undefined ? s.soundStamp : baseCfg.sounds.stamp;
-      cfg.sounds.complete = s.soundComplete !== undefined ? s.soundComplete : baseCfg.sounds.complete;
+      cfg.sounds.stamp = sndStamp || baseCfg.sounds.stamp;
+      cfg.sounds.complete = sndComplete || baseCfg.sounds.complete;
       cfg.sounds.volume = s.soundVolume !== undefined ? s.soundVolume : baseCfg.sounds.volume;
     }
   }
@@ -153,6 +172,7 @@
   }
 
   async function play(item) {
+    if (!obsVisible) return;
     render(item);
     wrap.hidden = false;
     await wrap.animate(
@@ -214,10 +234,9 @@
   }
 
   const queue = [];
+  const seenPlayIds = new Set();
+  const seenOrder = [];
   let busy = false;
-  let broadcasterId = null;
-  let connectGen = 0;
-  const chatCooldowns = new Map();
 
   async function drain() {
     if (busy) return;
@@ -233,236 +252,79 @@
     busy = false;
   }
 
-  function formatChat(tpl, vars) {
-    if (!tpl) return '';
-    return tpl
-      .replace(/\{name\}/g, vars.name)
-      .replace(/\{stamps\}/g, vars.stamps)
-      .replace(/\{total\}/g, cfg.totalStamps)
-      .replace(/\{completed\}/g, vars.completed)
-      .replace(/\{tier\}/g, vars.tier);
-  }
-
-  async function sendChat(message) {
-    if (!message || !broadcasterId || !cfg.chat || !cfg.chat.enabled) return;
-    try {
-      const res = await auth.helixFetch('/chat/messages', {
-        method: 'POST',
-        body: JSON.stringify({
-          broadcaster_id: broadcasterId,
-          sender_id: broadcasterId,
-          message,
-        }),
-      });
-      if (!res.ok) {
-        console.warn('[loyalty-card] Twitch отклонил сообщение в чат:', res.status, res.body);
+  function enqueuePlay(item) {
+    if (!item) return;
+    if (item.playId) {
+      if (seenPlayIds.has(item.playId)) return;
+      seenPlayIds.add(item.playId);
+      seenOrder.push(item.playId);
+      if (seenOrder.length > 50) {
+        seenPlayIds.delete(seenOrder.shift());
       }
-    } catch (e) {
-      console.error('[loyalty-card] ошибка отправки в чат:', e);
     }
-  }
-
-  function addStamp(userId, name, notifyChat = false) {
-    const item = store.addStamp(userId, name, cfg.totalStamps);
+    if (!obsVisible) return;
     queue.push(item);
     drain();
-
-    if (notifyChat && cfg.chat && cfg.chat.enabled) {
-      const canNotify = item.completed ? cfg.chat.notifyComplete : cfg.chat.notifyStamp;
-      if (canNotify) {
-        const tiers = cfg.tiers || [{ id: 'normal', name: 'Обычная', minCard: 1 }];
-        const tier = tiers[getTierIndex(item.cardNum || 1)].name;
-        const tpl = item.completed ? cfg.chat.onComplete : cfg.chat.onStamp;
-        sendChat(
-          formatChat(tpl, {
-            name: item.name,
-            stamps: item.completed ? cfg.totalStamps : item.before + 1,
-            completed: item.completed ? item.cardNum : item.cardNum - 1,
-            tier,
-          })
-        );
-      }
-    }
   }
 
-  function onRedemption(ev) {
-    if (!ev || !ev.reward) return;
-    if (cfg.rewardId) {
-      if (ev.reward.id !== cfg.rewardId) return;
-    } else {
-      const wanted = (cfg.rewardTitle || '').trim().toLowerCase();
-      if (!wanted || (ev.reward.title || '').trim().toLowerCase() !== wanted) return;
-    }
-    if (store.alreadySeen(ev.id)) return;
-    addStamp(ev.user_id, ev.user_name || ev.user_login, true);
-  }
-
-  function onChatMessage(ev) {
-    if (!cfg.chat || !cfg.chat.enabled || !cfg.chat.command) return;
-    const text = (ev.message && ev.message.text ? ev.message.text : '').trim().toLowerCase();
-    const cmd = cfg.chat.command.trim().toLowerCase();
-    if (!cmd || (text !== cmd && !text.startsWith(cmd + ' '))) return;
-
-    const uid = ev.chatter_user_id;
-    const now = Date.now();
-    const cdMs = (cfg.chat.cooldownSec !== undefined ? cfg.chat.cooldownSec : 10) * 1000;
-    if (now - (chatCooldowns.get(uid) || 0) < cdMs) return;
-    chatCooldowns.set(uid, now);
-
-    const name = ev.chatter_user_name || ev.chatter_user_login;
-    const u = store.users()[uid];
-    if (!u || (!u.stamps && !u.completed)) {
-      return sendChat(formatChat(cfg.chat.onCommandEmpty, { name, stamps: 0, completed: 0, tier: '' }));
-    }
-
-    const tiers = cfg.tiers || [{ id: 'normal', name: 'Обычная', minCard: 1 }];
-    const cardNum = (u.completed | 0) + 1;
-    const tier = tiers[getTierIndex(cardNum)].name;
-    sendChat(
-      formatChat(cfg.chat.onCommand, {
-        name,
-        stamps: u.stamps | 0,
-        completed: u.completed | 0,
-        tier,
-      })
-    );
-  }
-
-  const testStamp = (name) => addStamp('test:' + name.toLowerCase(), name, false);
-
-  function status(state, text) {
-    store.setStatus(state, text);
-    console.log(`[loyalty-card] ${state}: ${text}`);
+  function demoStamp(name) {
+    const item = store.addStamp('test:' + name.toLowerCase(), name, cfg.totalStamps);
+    enqueuePlay(item);
   }
 
   function fatal(text) {
     $('fatal').hidden = false;
     $('fatal').textContent = text;
-    status('error', text);
+    store.setStatus('error', text);
   }
 
-  function disconnectWaitingAuth() {
-    connectGen++;
-    eventsub.stop();
-    broadcasterId = null;
-    status('auth', 'Подключи Twitch в док-панели (admin.html)');
-  }
-
-  async function connect() {
-    const gen = ++connectGen;
-    eventsub.stop();
-    broadcasterId = null;
-
-    if (!auth.getClientId()) {
-      return status('error', 'Client ID не задан (см. расширенные настройки admin.html)');
-    }
-    if (!auth.hasToken()) {
-      return status('auth', 'Подключи Twitch в док-панели (admin.html)');
-    }
-
-    for (;;) {
-      if (gen !== connectGen) return;
-      try {
-        if (!auth.hasToken()) {
-          return disconnectWaitingAuth();
-        }
-        const me = await auth.validate();
-        if (gen !== connectGen) return;
-        broadcasterId = me.user_id;
-        eventsub.start({
-          userId: me.user_id,
-          getToken: auth.getToken,
-          refresh: auth.refresh,
-          onEvent: onRedemption,
-          onChat: onChatMessage,
-          onStatus: status,
-          onFatalStatus: (msg) => {
-            status('error', msg);
-          },
-          onAuthLost: () => {
-            if (gen === connectGen) disconnectWaitingAuth();
-          },
-        });
-        return;
-      } catch (e) {
-        if (gen !== connectGen) return;
-        if (e instanceof auth.AuthLost) {
-          return disconnectWaitingAuth();
-        }
-        status('error', e.message);
-        await sleep(5000);
-      }
-    }
-  }
-
-  function start() {
-    applySettings();
+  async function refreshSettings() {
+    await applySettings();
     setupCard();
-    store.onCommand((cmd) => cmd.type === 'stamp' && testStamp(cmd.name));
+  }
 
-    const isDemo = params.has('demo');
-    const isDebug = Boolean(cfg.debug.wsUrl);
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === store.SETTINGS) {
-        const prevChatEnabled = cfg.chat ? cfg.chat.enabled : false;
-        const prevClientId = auth.getClientId();
-        applySettings();
-        setupCard();
-
-        if (!isDemo && !isDebug) {
-          const nextClientId = auth.getClientId();
-          const nextChatEnabled = cfg.chat ? cfg.chat.enabled : false;
-          if (nextClientId !== prevClientId) {
-            if (auth.hasToken()) connect();
-            else disconnectWaitingAuth();
-          } else if (nextChatEnabled !== prevChatEnabled && broadcasterId) {
-            connect();
-          }
-        }
-      } else if (e.key === auth.KEY && !isDemo && !isDebug) {
-        if (e.newValue) connect();
-        else disconnectWaitingAuth();
-      }
-    });
+  async function start() {
+    await refreshSettings();
 
     if (cfg.slots.length < cfg.totalStamps) {
       return fatal(`В config.js слотов (${cfg.slots.length}) меньше, чем totalStamps (${cfg.totalStamps})`);
     }
 
-    if (isDemo) {
-      status('demo', 'Демо-режим: Twitch не подключён');
-      testStamp('Demo_Viewer');
-      window.addEventListener('keydown', (e) => e.code === 'Space' && testStamp('Demo_Viewer'));
-      window.addEventListener('click', () => testStamp('Demo_Viewer'));
+    if (params.has('demo')) {
+      store.setStatus('demo', 'Демо-режим: Twitch не подключён');
+      window.addEventListener('storage', (e) => {
+        if (e.key === store.SETTINGS) refreshSettings();
+      });
+      demoStamp('Demo_Viewer');
+      window.addEventListener('keydown', (e) => e.code === 'Space' && demoStamp('Demo_Viewer'));
+      window.addEventListener('click', () => demoStamp('Demo_Viewer'));
       return;
     }
 
-    if (isDebug) {
+    if (cfg.debug.wsUrl) {
       return eventsub.start({
         userId: '1',
         getToken: async () => 'mock',
         refresh: async () => {},
-        onEvent: onRedemption,
-        onChat: onChatMessage,
-        onStatus: status,
+        onEvent: (ev) => {
+          controller._applyRuntimeConfig();
+          controller._onRedemption(ev);
+        },
+        onChat: (ev) => {
+          controller._applyRuntimeConfig();
+          controller._onChatMessage(ev);
+        },
+        onStatus: (state, text) => store.setStatus(state, text),
         onAuthLost: () => {},
       });
     }
 
-    if (!auth.getClientId()) {
-      return fatal('Укажи Client ID в расширенных настройках admin.html или в config.js');
-    }
-
-    connect();
-    setInterval(() => {
-      if (!auth.hasToken()) return;
-      auth.validate().catch((e) => {
-        if (e instanceof auth.AuthLost) {
-          disconnectWaitingAuth();
-        }
-      });
-    }, 60 * 60 * 1000);
+    controller.start({
+      role: 'overlay',
+      onPlay: enqueuePlay,
+      onSettings: refreshSettings,
+      onReload: () => location.reload(),
+    });
   }
 
   start();
